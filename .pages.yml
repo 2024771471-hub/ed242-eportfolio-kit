@@ -2,27 +2,19 @@
 # Pages CMS settings for the ED242 e-Portfolio Kit
 # ---------------------------------------------------------------
 # Lets you edit content.json with simple forms and upload photos
-# at https://app.pagescms.org (sign in with GitHub, pick your repo).
+# at https://app.pagescms.org (sign in, then pick your portfolio).
+# Photos can go anywhere inside the images folder; tidy choices are
+# images/artworks, images/teaching and images/profile.
 # Every Save is committed to your repository, and your site
 # updates by itself about a minute later.
 # You don't need to change this file.
 # ===============================================================
 
 media:
-  - name: artworks
-    label: Artwork photos
-    input: images/artworks
-    output: images/artworks
-    extensions: [jpg, jpeg, png, webp, gif, svg]
-  - name: teaching
-    label: Teaching photos
-    input: images/teaching
-    output: images/teaching
-    extensions: [jpg, jpeg, png, webp, gif, svg]
-  - name: profile
-    label: Profile & cover
-    input: images/profile
-    output: images/profile
+  - name: images
+    label: Photos & images
+    input: images
+    output: images
     extensions: [jpg, jpeg, png, webp, gif, svg]
   - name: files
     label: PDF files (RPH)
@@ -97,7 +89,7 @@ content:
             list: true
             description: "Transparent PNG layers for the cover. Bigger depth = moves more. Leave empty to use your featured artworks."
             fields:
-              - { name: image, type: image, options: { media: profile } }
+              - { name: image, type: image }
               - { name: depth, type: number }
 
       # ---------------- Profile ----------------
@@ -109,7 +101,7 @@ content:
           - { name: name, label: "Full name", type: string, required: true }
           - { name: title, label: "Title / role", type: string }
           - { name: tagline, label: "Tagline (one sentence)", type: string }
-          - { name: photo, label: "Profile photo", type: image, options: { media: profile } }
+          - { name: photo, label: "Profile photo", type: image }
           - { name: photoAlt, label: "Photo description (alt text)", type: string }
           - { name: programme, label: "Programme", type: string }
           - { name: institution, label: "Faculty / campus", type: string }
@@ -135,7 +127,7 @@ content:
           - { name: _help, type: text, hidden: true }
           - { name: id, type: string, hidden: true }
           - { name: title, type: string, required: true }
-          - { name: image, label: "Photo", type: image, required: true, options: { media: artworks } }
+          - { name: image, label: "Photo", type: image, required: true }
           - { name: alt, label: "Photo description (alt text)", type: string }
           - { name: semester, label: "Semester (1–8)", type: number }
           - { name: year, type: number }
@@ -183,7 +175,7 @@ content:
               - name: type
                 type: select
                 options: { values: [ABM, BBM] }
-              - { name: image, label: "Photo", type: image, options: { media: teaching } }
+              - { name: image, label: "Photo", type: image }
               - { name: alt, label: "Photo description (alt text)", type: string }
               - { name: description, label: "How it works", type: text }
               - { name: usedIn, label: "Used in (lesson)", type: string }
@@ -210,7 +202,7 @@ content:
                 type: select
                 options: { values: ["Pupil work sample", "Classroom display", "My teaching material", "Other"] }
               - { name: date, type: date }
-              - { name: image, label: "Photo", type: image, options: { media: teaching } }
+              - { name: image, label: "Photo", type: image }
               - { name: alt, label: "Photo description (alt text)", type: string }
               - { name: description, type: text }
               - { name: anonymised, label: "I confirm: no faces, names or school documents, and I have permission", type: boolean }
