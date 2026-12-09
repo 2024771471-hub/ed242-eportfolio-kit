@@ -11,181 +11,171 @@
     " 6. Check your file at https://jsonlint.com before uploading. If the website shows a red 'content.json has a mistake' box, look at the line number it gives you.",
     "EASIER OPTION: open your website, click 'Edit' (top right), change things with forms, then click 'Export content.json' and replace this file with the downloaded one."
   ],
-
   "settings": {
     "_help": "Easiest: turn on Edit, then open Customise in the menu. Or edit here. theme: \"minimal\", \"showcase\" or \"clean\". accent: \"theme\", \"purple\", \"blue\", \"teal\", \"crimson\", \"forest\", \"charcoal\" or \"custom\" (then set accentCustom to a colour like \"#4C2A85\"). font: \"theme\", \"gallery\", \"modern\", \"native\" or \"classic\". corners: \"theme\", \"sharp\", \"soft\" or \"round\". motion: \"full\", \"subtle\" or \"off\". showEditButton: set to false before you share your final link; you can still edit by adding ?edit to your web address. showcaseHeroLayers (Ink Showcase only, optional): your own cut-out PNG layers for the cover, e.g. [{\"image\": \"images/hero/back.png\", \"depth\": 10}]. Leave [] to build the cover from your featured artworks.",
-    "siteTitle": "Aina Sofea · ED242 e-Portfolio",
     "theme": "clean",
     "accent": "theme",
     "accentCustom": "#4C2A85",
     "font": "theme",
     "corners": "theme",
     "motion": "full",
-    "showEditButton": true,
-    "showcaseHeroLayers": []
+    "siteTitle": "ED242 e-Portfolio Kit · Demo",
+    "showEditButton": true
   },
-
   "profile": {
     "_help": "Your basic details. 'photo' can be a path in the images folder or a full https:// link. Leave a field as \"\" (empty) to hide it.",
     "name": "Aina Sofea Rahman",
     "title": "Art & Design Education Trainee Teacher",
+    "tagline": "I make work about everyday Malaysian textures, and I teach so pupils can find their own visual voice.",
+    "photo": "images/samples/portrait.svg",
+    "photoAlt": "Portrait placeholder. Replace with your own photo.",
     "programme": "Bachelor of Education (Hons.) Art & Design Education (ED242)",
     "institution": "Faculty of Education, UiTM Puncak Alam",
     "currentSemester": 6,
     "location": "Puncak Alam, Selangor, Malaysia",
     "email": "your.email@student.uitm.edu.my",
-    "website": "",
-    "instagram": "",
-    "linkedin": "",
-    "photo": "images/samples/portrait.svg",
-    "photoAlt": "Portrait placeholder. Replace with your own photo.",
-    "tagline": "I make work about everyday Malaysian textures, and I teach so pupils can find their own visual voice.",
     "bio": "I am a sixth-semester ED242 student at UiTM Puncak Alam. My studio practice moves between batik, printmaking and hand-built ceramics, and I am interested in how traditional craft processes can be taught through clear, step-by-step demonstration in the Pendidikan Seni Visual (PSV) classroom.\n\nThis e-portfolio documents my growth as both an artist and a teacher from Semester 1 to Semester 8.",
     "artistPhilosophy": "I treat material as a collaborator. Wax, clay and ink each resist me in different ways, and I try to keep the marks of that negotiation visible. My work starts from close observation of local surfaces such as weathered zinc roofs, songket patterns and wet laterite, and asks how these quiet textures carry memory.",
     "teachingPhilosophy": "I believe every pupil can learn to see more carefully. Art lessons should give pupils structure first (clear demonstration, small achievable steps, shared criteria) and then room to make their own choices. I value process over a perfect product, and I want pupils to leave my class able to talk about their work with confidence."
   },
-
   "artworks": [
     {
       "_help": "dimension must be \"2D\" or \"3D\". semester is a number from 1 to 8. course is your course code (it becomes a filter button automatically).",
       "id": "art-01",
       "title": "Senja di Kuala Selangor",
-      "year": 2024,
+      "image": "images/samples/artwork-01.svg",
+      "alt": "Abstract landscape with a gold sun over layered purple waves",
       "semester": 1,
+      "year": 2024,
       "course": "Drawing & Painting",
       "dimension": "2D",
       "medium": "Acrylic on canvas",
       "size": "60 × 45 cm",
-      "image": "images/samples/artwork-01.svg",
-      "alt": "Abstract landscape with a gold sun over layered purple waves",
       "description": "A study of evening light over the river mouth, built up with thin glazes to keep the sky luminous.",
       "featured": true
     },
     {
       "id": "art-02",
       "title": "Kitaran",
-      "year": 2024,
+      "image": "images/samples/artwork-02.svg",
+      "alt": "Overlapping translucent circles in terracotta, ochre and slate",
       "semester": 2,
+      "year": 2024,
       "course": "Colour & Design",
       "dimension": "2D",
       "medium": "Gouache on paper",
       "size": "42 × 59.4 cm (A2)",
-      "image": "images/samples/artwork-02.svg",
-      "alt": "Overlapping translucent circles in terracotta, ochre and slate",
       "description": "Colour-interaction exercise exploring transparency and overlap, inspired by Josef Albers' studies.",
       "featured": false
     },
     {
       "id": "art-03",
       "title": "Daun Sireh Repeat",
-      "year": 2025,
+      "image": "images/samples/artwork-03.svg",
+      "alt": "Grid of leaf motifs in green tones with small ochre dots",
       "semester": 3,
+      "year": 2025,
       "course": "Batik & Textile",
       "dimension": "2D",
       "medium": "Canting batik on cotton",
       "size": "90 × 90 cm",
-      "image": "images/samples/artwork-03.svg",
-      "alt": "Grid of leaf motifs in green tones with small ochre dots",
       "description": "A half-drop repeat built from a single betel-leaf motif. Three dye baths, with wax crackle kept deliberately.",
       "featured": true
     },
     {
       "id": "art-04",
       "title": "Rumah Kedai",
-      "year": 2025,
+      "image": "images/samples/artwork-04.svg",
+      "alt": "Vertical blocks of colour suggesting a row of old shophouses",
       "semester": 4,
+      "year": 2025,
       "course": "Printmaking",
       "dimension": "2D",
       "medium": "Reduction linocut, 4 colours",
       "size": "30 × 40 cm, edition of 8",
-      "image": "images/samples/artwork-04.svg",
-      "alt": "Vertical blocks of colour suggesting a row of old shophouses",
       "description": "Shophouse facades in Klang reduced to rhythm and colour blocks.",
       "featured": false
     },
     {
       "id": "art-05",
       "title": "Arus",
-      "year": 2026,
+      "image": "images/samples/artwork-05.svg",
+      "alt": "Many flowing horizontal ink lines like water currents",
       "semester": 5,
+      "year": 2026,
       "course": "Drawing & Painting",
       "dimension": "2D",
       "medium": "Ink and brush on rice paper",
       "size": "50 × 70 cm",
-      "image": "images/samples/artwork-05.svg",
-      "alt": "Many flowing horizontal ink lines like water currents",
       "description": "Continuous-line drawing exercise. Each line follows the one before it.",
       "featured": false
     },
     {
       "id": "art-06",
       "title": "Labu Coil I",
-      "year": 2025,
+      "image": "images/samples/artwork-06.svg",
+      "alt": "Rounded ceramic vessel form with a gold band",
       "semester": 3,
+      "year": 2025,
       "course": "Ceramics",
       "dimension": "3D",
       "medium": "Coil-built stoneware, slip decoration",
       "size": "H 32 cm",
-      "image": "images/samples/artwork-06.svg",
-      "alt": "Rounded ceramic vessel form with a gold band",
       "description": "A coil-built interpretation of the traditional labu sayong water vessel.",
       "featured": true
     },
     {
       "id": "art-07",
       "title": "Tingkat",
-      "year": 2026,
+      "image": "images/samples/artwork-07.svg",
+      "alt": "Stacked, slightly tilted coloured blocks forming a tower",
       "semester": 5,
+      "year": 2026,
       "course": "Sculpture",
       "dimension": "3D",
       "medium": "Painted plywood, assemblage",
       "size": "H 120 cm",
-      "image": "images/samples/artwork-07.svg",
-      "alt": "Stacked, slightly tilted coloured blocks forming a tower",
       "description": "Stacked forms referencing the tiffin carrier (mangkuk tingkat) and the layering of family routines.",
       "featured": false
     },
     {
       "id": "art-08",
       "title": "Labu Coil II",
-      "year": 2026,
+      "image": "images/samples/artwork-08.svg",
+      "alt": "Second rounded ceramic vessel in muted green tones",
       "semester": 6,
+      "year": 2026,
       "course": "Ceramics",
       "dimension": "3D",
       "medium": "Stoneware, celadon glaze",
       "size": "H 28 cm",
-      "image": "images/samples/artwork-08.svg",
-      "alt": "Second rounded ceramic vessel in muted green tones",
       "description": "Second attempt after the first firing cracked. See my reflection 'When the bisque cracked'.",
       "featured": false
     }
   ],
-
   "teaching": {
     "_help": "Four lists: lessonPlans (RPH), teachingAids (ABM/BBM), videos (microteaching) and evidence (practicum). 'file' and 'url' can be Google Drive / OneDrive share links set to 'Anyone with the link can view'.",
     "lessonPlans": [
       {
         "id": "rph-01",
         "title": "Colour Wheel & Colour Harmony",
+        "context": "Microteaching",
         "form": "Form 1",
         "subject": "Pendidikan Seni Visual",
         "topic": "Elements of art: colour",
         "date": "2026-10-14",
         "duration": "60 minutes",
-        "context": "Microteaching",
-        "file": "",
         "summary": "Pupils mix secondary and tertiary colours, then build a 12-part colour wheel spinner in pairs."
       },
       {
         "id": "rph-02",
         "title": "Logo Design: From Thumbnail to Final",
+        "context": "Microteaching",
         "form": "Form 2",
         "subject": "Pendidikan Seni Visual",
         "topic": "Graphic design: logo",
         "date": "2026-11-04",
         "duration": "80 minutes",
-        "context": "Microteaching",
-        "file": "",
         "summary": "Pupils analyse three local brand logos, sketch three thumbnails, and refine one using simple shapes."
       }
     ],
@@ -213,7 +203,6 @@
       {
         "id": "vid-01",
         "title": "Microteaching 1: Set Induction with a Mystery Object",
-        "url": "",
         "date": "2026-10-14",
         "duration": "15 min",
         "notes": "Paste a YouTube (Unlisted) or Google Drive link in 'url'. Focus: set induction and questioning."
@@ -223,16 +212,13 @@
       {
         "id": "evd-01",
         "title": "Pupils' colour wheels (hands only, no faces)",
-        "date": "2026-10-14",
         "type": "Pupil work sample",
-        "image": "",
-        "alt": "",
+        "date": "2026-10-14",
         "description": "Photograph of finished colour wheels laid on a table. No names, faces or school logos are visible.",
         "anonymised": true
       }
     ]
   },
-
   "reflections": [
     {
       "_help": "Each reflection follows Kolb's four stages. Write 3–6 sentences per stage. Use 'link' to name the artwork or lesson it belongs to.",
@@ -246,49 +232,69 @@
       "experimentation": "Next time I will demonstrate one mix at a time under a document camera, ask a pupil to repeat it, and keep my notes on a single cue card."
     }
   ],
-
   "achievements": [
     {
       "_help": "category can be anything, e.g. Exhibition, Award, Workshop, Leadership, Certificate, Community. showOnCV: true puts it on your printable CV.",
       "id": "ach-01",
-      "year": 2026,
       "title": "Group Exhibition: 'Jalinan'",
-      "organiser": "Faculty of Education, UiTM Puncak Alam",
+      "year": 2026,
       "category": "Exhibition",
+      "organiser": "Faculty of Education, UiTM Puncak Alam",
       "description": "Exhibited two batik works in the faculty's annual student exhibition.",
       "showOnCV": true
     },
     {
       "id": "ach-02",
-      "year": 2025,
       "title": "Dean's List, Semester 3",
-      "organiser": "UiTM",
+      "year": 2025,
       "category": "Award",
-      "description": "",
+      "organiser": "UiTM",
       "showOnCV": true
     },
     {
       "id": "ach-03",
-      "year": 2025,
       "title": "Volunteer Facilitator: Children's Batik Workshop",
-      "organiser": "Community art programme, Kuala Selangor",
+      "year": 2025,
       "category": "Community",
+      "organiser": "Community art programme, Kuala Selangor",
       "description": "Guided 30 primary pupils through a canting batik session.",
       "showOnCV": true
     }
   ],
-
   "cv": {
     "_help": "Extra details for the printable CV on the Achievements page. Your name, contact and achievements (showOnCV: true) are added automatically.",
     "education": [
-      { "years": "2023 – present", "qualification": "Bachelor of Education (Hons.) Art & Design Education (ED242)", "institution": "UiTM Puncak Alam" },
-      { "years": "2021 – 2022", "qualification": "Foundation / Diploma (replace with yours)", "institution": "Your previous institution" }
+      {
+        "years": "2023 – present",
+        "qualification": "Bachelor of Education (Hons.) Art & Design Education (ED242)",
+        "institution": "UiTM Puncak Alam"
+      },
+      {
+        "years": "2021 – 2022",
+        "qualification": "Foundation / Diploma (replace with yours)",
+        "institution": "Your previous institution"
+      }
     ],
     "experience": [
-      { "years": "2026", "role": "Microteaching, Pendidikan Seni Visual", "place": "UiTM Puncak Alam", "details": "Planned and taught PSV lessons on colour and graphic design." }
+      {
+        "years": "2026",
+        "role": "Microteaching, Pendidikan Seni Visual",
+        "place": "UiTM Puncak Alam",
+        "details": "Planned and taught PSV lessons on colour and graphic design."
+      }
     ],
-    "skills": ["Batik (canting & block)", "Linocut & screen printing", "Hand-built ceramics", "Adobe Photoshop & Illustrator", "Canva for classroom materials", "Lesson planning (RPH)"],
-    "languages": ["Bahasa Melayu (native)", "English (fluent)"],
+    "skills": [
+      "Batik (canting & block)",
+      "Linocut & screen printing",
+      "Hand-built ceramics",
+      "Adobe Photoshop & Illustrator",
+      "Canva for classroom materials",
+      "Lesson planning (RPH)"
+    ],
+    "languages": [
+      "Bahasa Melayu (native)",
+      "English (fluent)"
+    ],
     "referees": "Available on request."
   }
 }
