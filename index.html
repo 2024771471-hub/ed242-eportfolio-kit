@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ED242 e-Portfolio</title>
+  <meta name="description" content="Art & Design Education (ED242) e-portfolio: studio artwork, teaching practice, reflections and CV.">
+  <meta name="theme-color" content="#4C2A85">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234C2A85'/%3E%3Cpath d='M9 23V9h10M9 16h8M9 23h12' stroke='%23B8860B' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/customise.css">
+  <link rel="stylesheet" href="assets/css/showcase.css">
+  <link rel="stylesheet" href="assets/css/clean.css">
+</head>
+<body data-route="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/home">
+        <span class="brand-name" id="brand-name">e-Portfolio</span>
+        <span class="brand-sub">ED242 · Art &amp; Design Education</span>
+      </a>
+      <nav class="main-nav" id="main-nav" aria-label="Main">
+        <ul>
+          <li><a href="#/home" data-route="home">About</a></li>
+          <li><a href="#/studio" data-route="studio">Studio Artwork</a></li>
+          <li><a href="#/teaching" data-route="teaching">Teaching Practice</a></li>
+          <li><a href="#/reflections" data-route="reflections">Reflections</a></li>
+          <li><a href="#/achievements" data-route="achievements">Achievements &amp; CV</a></li>
+          <li><a href="#/guide" data-route="guide">User Guide</a></li>
+          <li class="nav-customise"><a href="#/settings" data-route="settings">Customise</a></li>
+        </ul>
+      </nav>
+      <button class="btn btn-sm edit-toggle" id="edit-toggle" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+        <span class="label">Edit</span>
+      </button>
+      <button class="btn btn-icon btn-ghost nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="page" id="view" tabindex="-1">
+      <p class="muted">Loading portfolio…</p>
+    </div>
+    <noscript>
+      <div class="notice"><h2>Please turn on JavaScript</h2><p>This portfolio needs JavaScript to display its content.</p></div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-map" id="footer-map" hidden></div>
+    <div class="footer-inner">
+      <span id="footer-name">© ED242 e-Portfolio</span>
+      <span>Built with the <a href="#/guide">ED242 e-Portfolio Kit</a> · UiTM Puncak Alam</span>
+    </div>
+  </footer>
+
+  <div class="editor-bar" id="editor-bar" role="region" aria-label="Editor tools" hidden></div>
+  <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <input type="file" id="import-input" accept="application/json,.json" hidden>
+
+  <!-- Scripts (order matters). Students do not need to edit these. -->
+  <script src="assets/js/util.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/guide-data.js"></script>
+  <script src="assets/js/views.js"></script>
+  <script src="assets/js/showcase.js"></script>
+  <script src="assets/js/clean.js"></script>
+  <script src="assets/js/settings.js"></script>
+  <script src="assets/js/editor.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/effects.js"></script>
+</body>
+</html>

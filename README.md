@@ -1,0 +1,251 @@
+# ED242 e-Portfolio Kit
+
+A free, ready-to-publish e-portfolio website for **Art & Design Education (ED242)** students at **UiTM Puncak Alam**.
+Document your studio artwork, teaching practice, reflections and achievements from Semester 1 to 8, then publish it for free.
+
+- **No coding needed.** Edit with forms in your browser, or change one text file (`content.json`).
+- **Free hosting.** Works on Cloudflare Pages and GitHub Pages. No build step, no database, no monthly fees.
+- **Phone & laptop friendly**, with a one-page **printable CV**.
+
+---
+
+## Contents
+
+1. [What's inside](#1-whats-inside)
+2. [Preview it on your computer](#2-preview-it-on-your-computer)
+3. [Make it yours: two ways to edit](#3-make-it-yours-two-ways-to-edit)
+4. [Adding your own photos](#4-adding-your-own-photos)
+5. [Publish your portfolio (GitHub + Pages CMS)](#5-publish-your-portfolio-recommended-github--pages-cms)
+6. [Quick alternative: Cloudflare Pages](#6-quick-alternative-cloudflare-pages-no-github)
+7. [Before you share your link](#7-before-you-share-your-link)
+8. [Troubleshooting](#8-troubleshooting)
+9. [For lecturers & maintainers](#9-for-lecturers--maintainers)
+
+---
+
+## 1. What's inside
+
+```
+ed242-eportfolio-kit/
+├─ index.html          ← the website (don't need to edit)
+├─ content.json        ← ★ YOUR CONTENT: the only file you edit
+├─ images/
+│  ├─ profile/         ← your profile photo
+│  ├─ artworks/        ← put your artwork photos here
+│  ├─ teaching/        ← photos of teaching aids & evidence
+│  └─ samples/         ← placeholder pictures (delete when you're done)
+├─ assets/
+│  ├─ css/style.css    ← colours & layout (optional to edit)
+│  ├─ css/showcase.css ← Ink Showcase theme
+│  ├─ css/clean.css    ← Clean Studio theme
+│  ├─ css/customise.css← fonts, corners, motion + Customise page
+│  ├─ js/              ← how the site works (don't need to edit)
+│  └─ fonts/           ← Fraunces + Inter (self-hosted, free licence)
+├─ .pages.yml          ← Pages CMS editing forms (leave as is)
+├─ _headers            ← Cloudflare settings (leave as is)
+├─ .nojekyll           ← GitHub Pages setting (leave as is)
+└─ README.md           ← this guide
+```
+
+**The six pages**
+
+| Page | What it shows |
+|---|---|
+| **About** | Profile photo, bio, artist & teaching philosophies, portfolio stats, 3-step quick start |
+| **Studio Artwork** | Filter by Semester 1–8, course and 2D/3D; scrolling galleries; hover cards; large view |
+| **Teaching Practice** | RPH lesson plans, ABM/BBM teaching aids, microteaching videos, practicum evidence + Privacy & Ethics Shield |
+| **Reflections** | Kolb's 4-stage colour-coded reflections + 2 worked ED242 examples |
+| **Achievements & CV** | Timeline + a printable A4 CV (Print → Save as PDF) |
+| **User Guide** | 7 units, the File Name Generator and the Semester 1–8 checklist |
+
+---
+
+## 2. Preview it on your computer
+
+> ⚠️ **Double-clicking `index.html` will not fully work.** Browsers block a page opened from your files from reading `content.json`. You'll see a message with a **Choose content.json…** button for a quick look, but use one of these for real work:
+
+**Option A: VS Code (recommended, free)**
+1. Install [Visual Studio Code](https://code.visualstudio.com/).
+2. In VS Code, open the Extensions panel and install **Live Server** (by Ritwick Dey).
+3. *File → Open Folder…* and choose the `ed242-eportfolio-kit` folder.
+4. Right-click `index.html` → **Open with Live Server**. Your site opens in the browser and refreshes every time you save.
+
+**Option B: Just publish it** (section 5 or 6) and edit on your live site.
+
+---
+
+## 3. Make it yours: two ways to edit
+
+All your content lives in **one file: `content.json`**. You can change it in either of these ways.
+
+### Way 1: Edit in the browser (easiest)
+
+1. Open your site and click **Edit** (top right). Edit buttons appear on every page and a dark **editor bar** appears at the bottom.
+2. Use **Edit profile**, **Add artwork**, **Add RPH**, **Add reflection** and the other buttons. Fill in the form and click **Save**.
+3. Your changes are saved **in this browser only** for now. The editor bar shows **"Unsaved browser edits"** as a reminder.
+4. When you're done, click **Export content.json**. A file downloads.
+5. Replace the old `content.json` in your website folder with the new one, then re-publish (section 5 or 6).
+
+> 💡 Browser edits stay on **that device and browser**. Editing on your phone won't appear on your laptop until you export and re-publish.
+> 🔁 **Import** loads a `content.json` into the editor (e.g. to continue on another computer). **Discard browser edits** goes back to the published file.
+
+### Way 2: Edit the file directly
+
+Open `content.json` in VS Code, Notepad or GitHub's editor. Rules:
+
+- Only change text **inside "double quotes"** on the right side of a colon: `"title": "Change this"`.
+- Keep every comma, `[ ]` and `{ }` where it is. **The last item in a list has no comma after it.**
+- To add an artwork, copy a whole `{ ... }` block, paste it after a comma, change the text and give it a new `"id"` (e.g. `"art-09"`).
+- Lines starting with `"_help"` or `"_README"` are notes for you. The site ignores them.
+- New paragraph inside a text? Type `\n\n`.
+
+**Quick reference: one artwork**
+
+```json
+{
+  "id": "art-09",
+  "title": "Your artwork title",
+  "year": 2026,
+  "semester": 6,
+  "course": "ADE612",
+  "dimension": "2D",
+  "medium": "Acrylic on canvas",
+  "size": "60 × 45 cm",
+  "image": "images/artworks/S6_ADE612_ART_Your-Title_2026-12-02_v01.jpg",
+  "alt": "One sentence describing what the picture shows",
+  "description": "A short paragraph about the work.",
+  "featured": false
+}
+```
+
+- `semester` is a number 1–8. `dimension` is `"2D"` or `"3D"`.
+- `course` can be anything. Each new value automatically becomes a filter option.
+- `featured: true` also lists the work under *Selected works* on your CV.
+
+If you make a mistake, the site shows a box saying **"content.json has a mistake"** with the **line number** and a hint (usually a missing or extra comma). You can also paste the file into [jsonlint.com](https://jsonlint.com).
+
+---
+
+### Customise your look (themes, colour, font, motion)
+
+Turn on **Edit**, then click **Customise** in the menu (or in the editor bar). Every change applies instantly across your whole site; click **Export content.json** to keep it.
+
+| Setting | Options |
+|---|---|
+| **Theme** | **Gallery Minimal**: warm off-white, serif titles, a different subtle hover feel per page. **Ink Showcase**: dark ink and paper, torn-edge page transitions, full-screen sections, artwork spotlight, parallax cover. **Clean Studio**: bright product-page look with rounded cards, swipeable rows, an autoplay gallery with pause button and fade-ins as you scroll. |
+| **Accent colour** | Theme default, UiTM purple, Ocean blue, Teal, Crimson, Forest, Charcoal, or any custom colour. Colours too light for white button text are darkened automatically so they stay readable (WCAG AA). |
+| **Typeface** | Gallery (serif + sans), Modern (bold sans), Native (your device's own font), Classic (Georgia). |
+| **Corners** | Sharp, Soft or Round. |
+| **Motion** | Full, Subtle (moving shadows only) or Off. Visitors whose device asks for reduced motion always get Off. |
+
+The same settings live in `content.json` under `"settings"` if you prefer editing the file (the `_help` line lists every allowed value).
+**Ink Showcase** and **Clean Studio** feature your best works, so mark 3 to 5 artworks as `"featured": true`.
+Want your own layered cover in Ink Showcase? Cut your artwork into transparent PNG layers, put them in `images/hero/`, and list them in `"showcaseHeroLayers"` (bigger `depth` = moves more).
+
+## 4. Adding your own photos
+
+You have two choices:
+
+| | Upload in the Edit form | Put files in `images/` |
+|---|---|---|
+| How | Click **Upload photo** in any form | Copy photos into `images/artworks/` or `images/teaching/`, type the path in the form or in `content.json` |
+| Pros | Fastest; photo is auto-resized (max 1600 px, JPG) | Keeps `content.json` small; best for many photos |
+| Limit | Browser storage is about **5 MB** (roughly 20–40 photos) | Up to 1,000 files on Cloudflare drag-and-drop; 25 MB per file |
+
+**Tips**
+- Resize photos to about **1600–2000 px** on the long side before copying them into `images/`.
+- Name files with the **File Name Generator** (User Guide → Unit 3), e.g. `S3_ADE111_ART_Daun-Sireh-Repeat_2025-04-12_v01.jpg`.
+- Paths are **case-sensitive** online: `Photo.JPG` ≠ `photo.jpg`.
+- When you're ready, delete the `images/samples/` folder and remove any sample entries from `content.json`.
+
+**Videos**: upload to YouTube as **Unlisted** (or Google Drive, "Anyone with the link"), then paste the link into *Add video*. The player only loads when a visitor clicks Play.
+**RPH PDFs**: upload to Google Drive/OneDrive, set sharing to "Anyone with the link can view", paste the link. Or put PDFs in a `files/` folder and link `files/your-rph.pdf`.
+
+---
+
+## 5. Publish your portfolio (recommended: GitHub + Pages CMS)
+
+This gives you a free website **and** a proper editing screen: you sign in, fill in forms, upload photos, click Save, and your site updates by itself about a minute later. It works from any laptop or phone, and nothing is stored only in one browser.
+
+**You need:** a free GitHub account (sign up at [github.com/signup](https://github.com/signup); a personal email is best, so you keep it after graduating).
+
+**A. Get your own copy (once, about 5 minutes)**
+1. Open the kit's GitHub page (link from your lecturer or course group) and click the green **Use this template** → **Create a new repository**.
+2. Name it, for example `ed242-portfolio`. Choose **Public** (free GitHub Pages needs a public repository, so everything in it can be seen by anyone). Click **Create repository**.
+3. In your new repository: **Settings** → **Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, **Branch** to `main` and the folder to `/ (root)`. Click **Save**.
+4. Wait 1–2 minutes and refresh. Your address appears at the top, e.g. `https://your-username.github.io/ed242-portfolio/`.
+
+**B. Edit with Pages CMS (every time)**
+1. Go to [app.pagescms.org](https://app.pagescms.org) and **Sign in with GitHub**. Allow it to access your portfolio repository when asked.
+2. Pick your repository. You'll see **My e-Portfolio** with sections for Look & settings, Profile, Studio artworks, Teaching practice, Reflections, Achievements and CV.
+3. Change things in the forms. To add an artwork, open **Studio artworks** → **Add an entry**, fill it in and upload the photo (it goes into `images/artworks/`).
+4. Click **Save**. Your site updates on its own about a minute later. Press **Ctrl + Shift + R** on your site if you still see the old version.
+
+> 💡 You can still use the **Edit** button on your live site to try things out (for example on the Customise page). Those changes stay in that browser until you export. If you save something in Pages CMS later, your site shows the Pages CMS version and keeps the browser edits aside; Edit mode offers **Restore older browser edits** if you need them.
+> 💡 Prefer not to use Pages CMS? Edit `content.json` directly on github.com (open it → ✏️ → **Commit changes**), or upload an exported `content.json` with **Add file → Upload files**.
+
+## 6. Quick alternative: Cloudflare Pages (no GitHub)
+
+Fastest way to get online. The trade-off: every update means exporting `content.json` and uploading your folder again.
+
+**First time**
+1. Create a free account at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up).
+2. Open **Workers & Pages** → **Create application** → **Get started** → **Drag and drop your files**.
+3. Enter a project name (it becomes `your-name.pages.dev`), drag in your **whole site folder** (the one containing `index.html`), then click **Deploy site**.
+
+**Updating later**
+1. On your live site: **Edit** → make changes → **Export content.json**, and replace the old file in your folder.
+2. In Cloudflare: **Workers & Pages** → your project → **Create a new deployment** → **Production** → drag the folder in again → **Save and Deploy**.
+
+> Limits for drag-and-drop: **1,000 files** and **25 MiB per file**. Drag-and-drop projects can't be connected to GitHub later.
+
+## 7. Before you share your link
+
+- [ ] Replace **all** sample content (name, photo, artworks, CV) and delete `images/samples/`.
+- [ ] Check the **Privacy & Ethics Shield** on the Teaching Practice page. No pupil faces, names or school documents.
+- [ ] Use an email address you're happy to make public (or leave `"email": ""`).
+- [ ] In `content.json`, set `"showEditButton": false` so visitors don't see the Edit button.
+      You can still edit by adding `?edit` to your address, e.g. `https://aina-ed242.pages.dev/?edit`.
+- [ ] Open your site on a phone and a laptop. Print your CV (**Achievements & CV → Print / Save as PDF**, choose A4, turn off "Headers and footers").
+
+> Visitors **cannot** change your published site. The Edit button only changes things in *their own* browser, and nothing is sent anywhere.
+
+---
+
+## 8. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Open this site through a web address" | You double-clicked `index.html`. Use Live Server (section 2) or publish. |
+| "content.json has a mistake" | Go to the line number shown. Usually a missing comma at the end of the line before it, or an extra comma after the last item. |
+| My changes disappeared | Browser edits are per-device. Did you **Export** and replace `content.json`? Check you're on the same browser. |
+| "Browser storage is full" | Export now. Then move photos into `images/` and type their paths instead of uploading. |
+| Image doesn't show online | Check the path spelling and capital letters exactly match the file name. |
+| Old content still showing after re-publishing | Hard refresh: **Ctrl + Shift + R** (Windows) or **Cmd + Shift + R** (Mac). Or click **Discard browser edits** if you have old edits in this browser. |
+| Video says unavailable | Set YouTube video to **Unlisted** (not Private), or Drive sharing to "Anyone with the link". |
+| CV prints on 2 pages | Shorten long entries, or set fewer achievements to `"showOnCV": true`. |
+
+---
+
+## 9. For lecturers & maintainers
+
+**Set up the kit for your cohort (one-time)**
+1. Create a GitHub repository called `ed242-eportfolio-kit` and upload every file from this folder, **including the hidden files** `.pages.yml` and `.nojekyll` (on github.com: **Add file → Upload files**; check afterwards that `.pages.yml` is listed. If it isn't, use **Add file → Create new file**, name it `.pages.yml` and paste its contents).
+2. Repository **Settings** → **General** → tick **Template repository**. The green **Use this template** button now appears.
+3. Turn on GitHub Pages for the kit repository too (section 5, step A3). That page is your live demo; keep the sample student in it so people can see every feature.
+4. Share two links with students: the **demo site** and the **kit repository** (for "Use this template"). Point them to sections 5 and 7 of this README.
+5. Collect students' portfolio links (e.g. a Google Form) to build a class showcase page.
+
+**Customising**
+- **Semester checklist, guide units, worked examples:** `assets/js/guide-data.js` (plain text inside quotes; each checklist item needs a unique `id`).
+- **Colours & fonts:** the variables at the top of `assets/css/style.css` (`--canvas`, `--purple`, `--gold`, Kolb colours).
+- **Content structure:** `content.json` (missing sections are filled in automatically, so older files keep working).
+
+**Technical notes**
+- Plain HTML/CSS/JavaScript, no build step and no dependencies. Fonts are self-hosted (SIL Open Font Licence), so the site makes no third-party requests except for video embeds/thumbnails when a visitor chooses to play a video.
+- Hash routing (`#/studio`), so it works on any static host without redirect rules.
+- Browser edits are stored in `localStorage` under `ed242-kit:content:v1`; checklist progress under `ed242-kit:checklist:v1`.
+- All content is HTML-escaped before display, and links are limited to `http(s)`, `mailto`, relative paths and image data URLs.
+- Tested in Chrome at 1366 px and 390 px: no console errors, axe-core WCAG 2.1 AA checks pass on every page, keyboard-accessible modals/tabs/accordions, prints a one-page A4 CV.
+
+**Licence**: Code MIT (see `LICENSE`). Fonts: Fraunces and Inter, SIL Open Font Licence 1.1 (`assets/fonts/LICENSE-OFL.txt`). Sample artworks are generated placeholders, free to reuse.
