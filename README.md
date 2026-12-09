@@ -5,6 +5,7 @@ Document your studio artwork, teaching practice, reflections and achievements fr
 
 - **No coding needed.** Edit with forms in your browser, or change one text file (`content.json`).
 - **Free hosting.** Works on Cloudflare Pages and GitHub Pages. No build step, no database, no monthly fees.
+- **Or one shared site for the whole class** (section 10): students open one link, sign in with their UiTM Google account and their portfolio is created for them.
 - **Phone & laptop friendly**, with a one-page **printable CV**.
 
 ---
@@ -20,6 +21,7 @@ Document your studio artwork, teaching practice, reflections and achievements fr
 7. [Before you share your link](#7-before-you-share-your-link)
 8. [Troubleshooting](#8-troubleshooting)
 9. [For lecturers & maintainers](#9-for-lecturers--maintainers)
+10. [One shared site for the whole cohort (UiTM sign-in)](#10-one-shared-site-for-the-whole-cohort-uitm-sign-in)
 
 ---
 
@@ -249,3 +251,60 @@ Fastest way to get online. The trade-off: every update means exporting `content.
 - Tested in Chrome at 1366 px and 390 px: no console errors, axe-core WCAG 2.1 AA checks pass on every page, keyboard-accessible modals/tabs/accordions, prints a one-page A4 CV.
 
 **Licence**: Code MIT (see `LICENSE`). Fonts: Fraunces and Inter, SIL Open Font Licence 1.1 (`assets/fonts/LICENSE-OFL.txt`). Sample artworks are generated placeholders, free to reuse.
+
+---
+
+## 10. One shared site for the whole cohort (UiTM sign-in)
+
+Instead of every student publishing their own copy, you can run **one site** on Cloudflare (free tier):
+
+- Students open one link (e.g. `https://ed242-portfolios.pages.dev`), click **Sign in with your UiTM Google account**, and their portfolio is created at `/p/their-name/`, already in Edit mode.
+- Every change saves automatically to Cloudflare. Photos are uploaded to Cloudflare R2 (10 GB free; ~60 MB per student by default).
+- Only `@student.uitm.edu.my` and `@uitm.edu.my` accounts can sign in. Students can only edit their own portfolio; everyone can view it.
+- The home page has a **class directory** (students choose whether to be listed) and lecturers get an **admin page** (`/admin`) listing every student, with a CSV download.
+- The same files still work on GitHub Pages as a single static portfolio; the platform parts simply switch off.
+
+**Files that make up the platform:** `_worker.js` (server), `hub.html` (home page), `admin.html`, `starter.json` (what a new portfolio starts with) and `assets/js/platform.js`.
+
+### One-time setup (about 30 minutes)
+
+**A. Put the files on GitHub.** Upload this folder to a GitHub repository (section 9, step 1).
+
+**B. Cloudflare: database and photo storage.** In the Cloudflare dashboard:
+1. **Storage & Databases → D1 → Create database**, name it `ed242-portfolios-db`.
+2. **R2 Object Storage**: enable R2 (Cloudflare asks for a card even on the free plan; you're not charged under 10 GB), then **Create bucket** `ed242-portfolios-media`.
+
+**C. Cloudflare: the site.** **Workers & Pages → Create → Pages → Connect to Git**, pick the repository, leave the build command empty and the output directory as `/`, then **Save and Deploy**. After it deploys, open the project's **Settings**:
+1. **Bindings → Add**: a *D1 database* binding named `DB` → `ed242-portfolios-db`, and an *R2 bucket* binding named `MEDIA` → `ed242-portfolios-media`.
+2. **Variables and secrets → Add** (Production):
+
+| Name | Type | Value |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | Text | from step D |
+| `GOOGLE_CLIENT_SECRET` | **Secret** | from step D |
+| `ALLOWED_DOMAINS` | Text | `student.uitm.edu.my,uitm.edu.my` |
+| `ADMIN_EMAILS` | Text | your email(s), comma-separated |
+| `MEDIA_QUOTA_MB` | Text | optional, photo space per student (default `60`) |
+
+3. **Deployments → ⋯ → Retry deployment** so the new settings take effect.
+
+**D. Google sign-in.** At [console.cloud.google.com](https://console.cloud.google.com):
+1. Create a project (e.g. *ED242 e-Portfolios*).
+2. **Google Auth Platform → Branding**: app name, support email. Audience **External**. Don't upload a logo (that triggers a review).
+3. **Audience → Publish app** (otherwise only 100 test users can sign in). The `openid`, `email` and `profile` scopes need no review.
+4. **Clients → Create client → Web application**. Authorised redirect URI: `https://YOUR-PROJECT.pages.dev/auth/callback`. Copy the **Client ID** and **Client secret** into step C2.
+
+**E. Test.** Open your site, sign in with a UiTM account, add an artwork with a photo, tick *List my portfolio in the class directory* in Customise, and check `/admin` with an admin email.
+
+### Day to day
+- **Share one link** with students: the site's home page. There's nothing else to send.
+- **Students' backups:** in Edit mode, *Download backup* saves their `content.json`. It can be imported into the platform or into a personal GitHub copy of the kit.
+- **Lecturers:** `/admin` shows who has signed up, how many artworks each has, photo space used and when they last edited.
+- **Updating the kit:** push changes to the GitHub repository; Cloudflare redeploys automatically. Student content lives in D1/R2 and isn't touched.
+- **Limits (free tier):** D1 5 GB, 5 million reads/day; R2 10 GB, 1 million uploads/month; Pages 100,000 requests/day. Plenty for a few hundred students.
+
+### Security notes
+- Sign-in uses Google OAuth with PKCE and a state check; sessions are random tokens (only a hash is stored), in `HttpOnly`, `Secure`, `SameSite=Lax` cookies that last 30 days.
+- The email must be verified by Google and belong to `ALLOWED_DOMAINS`.
+- Saves and uploads require a same-origin request with a custom header. Uploads accept JPG/PNG/WEBP/GIF only (no SVG), up to 6 MB, within each student's quota; photos are served with `nosniff` and a sandboxing CSP.
+- Portfolio pages are marked `noindex`, so search engines don't list students by default.

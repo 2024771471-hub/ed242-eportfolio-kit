@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · ED242 e-Portfolios</title>
+  <style>
+    @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --ink: #1D1D1F; --soft: #424245; --muted: #6E6E73; --gray: #F5F5F7; --line: #E3E3E8; --purple: #4C2A85; --gold-ink: #7A5A06; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 400 .95rem/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--gray); }
+    a { color: var(--purple); }
+    :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    header .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+    header a.home { font-weight: 650; text-decoration: none; color: var(--ink); margin-right: auto; }
+    h1 { font-size: 1.8rem; letter-spacing: -.02em; margin: 32px 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat { background: #fff; border-radius: 16px; padding: 16px 18px; }
+    .stat b { display: block; font-size: 1.7rem; letter-spacing: -.02em; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+    .tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    input[type=search] { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid #D2D2D7; font: inherit; width: min(320px, 100%); }
+    .btn { min-height: 40px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--purple); background: #fff; color: var(--purple); font: 600 .85rem/1 inherit; cursor: pointer; }
+    .btn:hover { background: var(--purple); color: #fff; }
+    .table-wrap { background: #fff; border-radius: 16px; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 820px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: #FAFAFC; position: sticky; top: 0; }
+    th button { all: unset; cursor: pointer; }
+    th button:focus-visible { outline: 2px solid var(--purple); }
+    td small { color: var(--muted); display: block; }
+    .tag { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: #EFEAF6; color: var(--purple); }
+    .tag.no { background: #F1F1F4; color: var(--soft); }
+    .stale { color: #B42318; }
+    .msg { background: #fff; border-radius: 16px; padding: 28px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><a class="home" href="/">ED242 e-Portfolios</a><a href="/">Home</a></div></header>
+  <main class="wrap" id="main">
+    <h1>Students</h1>
+    <p class="lead">Everyone who has signed in. Only emails in <code>ADMIN_EMAILS</code> can see this page.</p>
+    <div id="out"><p class="msg">Loading…</p></div>
+  </main>
+  <script>
+  (function () {
+    "use strict";
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const out = document.getElementById("out");
+    const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
+    const mb = (b) => (b / 1048576).toFixed(1) + " MB";
+    let users = [], sortKey = "updatedAt", dir = -1, q = "";
+
+    function rows() {
+      let list = users.filter((u) => !q || `${u.name} ${u.email} ${u.slug}`.toLowerCase().includes(q));
+      list = list.slice().sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * dir);
+      const old = Date.now() - 30 * 86400e3;
+      return list.map((u) => `<tr>
+        <td><a href="/p/${esc(u.slug)}/">${esc(u.name)}</a><small>/p/${esc(u.slug)}/</small></td>
+        <td>${esc(u.email)}</td>
+        <td>${esc(u.works)}</td>
+        <td>${mb(u.mediaBytes || 0)}</td>
+        <td><span class="tag ${u.listed ? "" : "no"}">${u.listed ? "Listed" : "Not listed"}</span>${u.disabled ? ' <span class="tag no">Disabled</span>' : ""}</td>
+        <td>${day(u.createdAt)}</td>
+        <td class="${u.updatedAt < old ? "stale" : ""}">${day(u.updatedAt)}</td></tr>`).join("");
+    }
+    function draw() {
+      const total = users.length, listed = users.filter((u) => u.listed).length;
+      const active = users.filter((u) => u.updatedAt > Date.now() - 14 * 86400e3).length;
+      const bytes = users.reduce((s, u) => s + (u.mediaBytes || 0), 0);
+      const th = (k, label) => `<th scope="col" aria-sort="${sortKey === k ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-k="${k}">${label}${sortKey === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
+      out.innerHTML = `
+        <div class="stats">
+          <div class="stat"><b>${total}</b><span>students signed up</span></div>
+          <div class="stat"><b>${active}</b><span>edited in the last 14 days</span></div>
+          <div class="stat"><b>${listed}</b><span>listed in the directory</span></div>
+          <div class="stat"><b>${(bytes / 1073741824).toFixed(2)} GB</b><span>photos stored (free up to 10 GB)</span></div>
+        </div>
+        <div class="tools">
+          <label><span class="sr-only">Search students</span><input type="search" id="q" placeholder="Search name, email or address" value="${esc(q)}"></label>
+          <button class="btn" type="button" id="csv">Download list (CSV)</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>${th("name", "Name")}${th("email", "Email")}${th("works", "Artworks")}${th("mediaBytes", "Photos")}${th("listed", "Directory")}${th("createdAt", "Joined")}${th("updatedAt", "Last edit")}</tr></thead>
+          <tbody>${rows() || '<tr><td colspan="7">No students yet.</td></tr>'}</tbody></table></div>`;
+      const qi = document.getElementById("q");
+      qi.addEventListener("input", () => { q = qi.value.trim().toLowerCase(); out.querySelector("tbody").innerHTML = rows() || '<tr><td colspan="7">No matches.</td></tr>'; });
+      out.querySelectorAll("th button").forEach((b) => b.addEventListener("click", () => {
+        dir = sortKey === b.dataset.k ? -dir : 1; sortKey = b.dataset.k; draw(); out.querySelector(`th button[data-k="${sortKey}"]`).focus();
+      }));
+      document.getElementById("csv").addEventListener("click", () => {
+        const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+        const lines = [["Name", "Email", "Portfolio link", "Artworks", "Photos MB", "Listed", "Joined", "Last edit"].map(cell).join(",")]
+          .concat(users.map((u) => [u.name, u.email, `${location.origin}/p/${u.slug}/`, u.works, ((u.mediaBytes || 0) / 1048576).toFixed(1), u.listed ? "yes" : "no", day(u.createdAt), day(u.updatedAt)].map(cell).join(",")));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
+        a.download = "ed242-portfolios.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
+    fetch("/api/admin/users", { credentials: "same-origin" }).then(async (r) => {
+      const body = await r.json().catch(() => ({}));
+      if (r.status === 401) { out.innerHTML = `<p class="msg">Please <a href="/auth/login?next=%2Fadmin">sign in</a> first.</p>`; return; }
+      if (r.status === 403) { out.innerHTML = `<p class="msg">Your account isn't an admin. Ask the site owner to add your email to <code>ADMIN_EMAILS</code> in Cloudflare.</p>`; return; }
+      users = body.users || [];
+      draw();
+    }).catch(() => { out.innerHTML = `<p class="msg">Couldn't load the list. Please refresh.</p>`; });
+  })();
+  </script>
+</body>
+</html>

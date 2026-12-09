@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ED242 e-Portfolios · UiTM Puncak Alam</title>
+  <meta name="description" content="Free e-portfolios for ED242 Art & Design Education students at UiTM Puncak Alam. Sign in with your UiTM Google account.">
+  <meta name="theme-color" content="#4C2A85">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234C2A85'/%3E%3Cpath d='M9 23V9h10M9 16h8M9 23h12' stroke='%23B8860B' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Fraunces"; src: url("/assets/fonts/fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --ink: #1D1D1F; --soft: #424245; --muted: #6E6E73; --gray: #F5F5F7; --gray2: #E8E8ED; --purple: #4C2A85; --purple-dark: #3A1F68; --gold: #B8860B; --gold-ink: #7A5A06; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 400 1rem/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+    a { color: var(--purple); }
+    :focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 3px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: rgb(250 250 252 / .85); backdrop-filter: saturate(1.8) blur(18px); border-bottom: 1px solid rgb(0 0 0 / .06); }
+    header.top .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+    .brand { font-weight: 650; letter-spacing: -.01em; text-decoration: none; color: var(--ink); margin-right: auto; }
+    .brand span { color: var(--gold-ink); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 1px solid transparent; font: 600 .95rem/1 inherit; text-decoration: none; cursor: pointer; transition: transform .25s cubic-bezier(.25,.1,.25,1), box-shadow .25s, background-color .2s; }
+    .btn:hover { transform: scale(1.03); box-shadow: 0 8px 20px -10px rgb(0 0 0 / .35); }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--purple); color: #fff; }
+    .btn-primary:hover { background: var(--purple-dark); color: #fff; }
+    .btn-outline { border-color: var(--purple); color: var(--purple); background: #fff; }
+    .btn-sm { min-height: 34px; padding: 6px 14px; font-size: .82rem; }
+    .btn-plain { background: var(--gray2); color: var(--ink); }
+    .hero { padding: 72px 0 40px; }
+    .hero h1 { font: 650 clamp(2.4rem, 6vw, 4.2rem)/1.05 "Inter", system-ui, sans-serif; letter-spacing: -.035em; margin: 0 0 18px; max-width: 16ch; }
+    .hero p.lead { font-size: clamp(1.05rem, 2vw, 1.3rem); color: var(--soft); max-width: 46ch; margin: 0 0 28px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .cta small { color: var(--muted); width: 100%; margin-top: 4px; }
+    .signed { display: none; }
+    body.is-signed .signed { display: inline-flex; }
+    body.is-signed .unsigned { display: none; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; padding: 0; margin: 40px 0 0; counter-reset: s; }
+    .steps li { background: var(--gray); border-radius: 22px; padding: 26px; counter-increment: s; }
+    .steps li::before { content: counter(s, decimal-leading-zero); display: block; font: 400 2rem/1 "Fraunces", Georgia, serif; color: var(--gold); margin-bottom: 12px; }
+    .steps h2 { font-size: 1.1rem; margin: 0 0 6px; letter-spacing: -.01em; }
+    .steps p { margin: 0; color: var(--soft); font-size: .93rem; }
+    section.dir { background: var(--gray); margin-top: 72px; padding: 64px 0 80px; }
+    .dir-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .dir-head h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); letter-spacing: -.025em; margin: 0; }
+    .dir-head p { margin: 4px 0 0; color: var(--muted); }
+    .search { min-height: 44px; padding: 10px 16px; border-radius: 999px; border: 1px solid #D2D2D7; font: inherit; width: min(320px, 100%); background: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0; }
+    .card { display: block; background: #fff; border-radius: 22px; overflow: hidden; text-decoration: none; color: var(--ink); transition: transform .45s cubic-bezier(.25,.1,.25,1), box-shadow .45s; }
+    .card:hover, .card:focus-visible { transform: translateY(-3px) scale(1.01); box-shadow: 0 22px 44px -22px rgb(0 0 0 / .3); }
+    .cover { aspect-ratio: 4/3; background: linear-gradient(135deg, #EFEAF6, #F6EFDC); display: grid; place-items: center; overflow: hidden; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .cover .ini { font: 400 2.6rem/1 "Fraunces", Georgia, serif; color: var(--purple); }
+    .card .body { padding: 16px 18px 18px; }
+    .card h3 { margin: 0 0 4px; font-size: 1.05rem; letter-spacing: -.01em; }
+    .card p { margin: 0; color: var(--soft); font-size: .85rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card .meta { color: var(--muted); font-size: .75rem; margin-top: 8px; }
+    .empty { background: #fff; border-radius: 22px; padding: 32px; text-align: center; color: var(--muted); }
+    .note { margin-top: 56px; padding: 22px 26px; border-left: 5px solid var(--gold); background: #FBF6E9; border-radius: 0 16px 16px 0; color: var(--soft); font-size: .92rem; }
+    footer { padding: 28px 0 40px; font-size: .8rem; color: var(--muted); }
+    footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .fade { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1); }
+    .fade.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) { .fade { opacity: 1; transform: none; } .btn, .card { transition: none; } }
+    @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .hero { padding-top: 44px; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">ED242 <span>e-Portfolios</span></a>
+      <a class="btn btn-sm btn-plain signed" id="admin-link" href="/admin" hidden>Admin</a>
+      <a class="btn btn-sm btn-primary signed" id="my-link" href="#">My portfolio</a>
+      <a class="btn btn-sm btn-primary unsigned" href="/auth/login">Sign in</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-h">
+      <h1 id="hero-h" class="fade">Your art &amp; teaching portfolio, ready in one click.</h1>
+      <p class="lead fade">For ED242 Art &amp; Design Education students at UiTM Puncak Alam. Sign in with your UiTM Google account and your e-portfolio is created for you, ready to fill in.</p>
+      <div class="cta fade">
+        <a class="btn btn-primary unsigned" href="/auth/login">Sign in with your UiTM Google account</a>
+        <a class="btn btn-primary signed" id="my-link-2" href="#">Open my portfolio</a>
+        <a class="btn btn-outline" href="/p/demo/">See a demo portfolio</a>
+        <small class="unsigned">Use your <strong>@student.uitm.edu.my</strong> account. Other emails can't sign in.</small>
+        <small class="signed" id="signed-as"></small>
+      </div>
+      <ol class="steps">
+        <li class="fade"><h2>Sign in</h2><p>Choose your UiTM Google account. No new password, no setup.</p></li>
+        <li class="fade"><h2>It's created for you</h2><p>Your portfolio opens straight away with your name in it, in Edit mode.</p></li>
+        <li class="fade"><h2>Make it yours</h2><p>Pick a theme, add artworks, lesson plans and reflections. Everything saves automatically.</p></li>
+      </ol>
+    </section>
+
+    <section class="dir" aria-labelledby="dir-h">
+      <div class="wrap">
+        <div class="dir-head">
+          <div><h2 id="dir-h">Class directory</h2><p id="dir-count">Portfolios their owners chose to list.</p></div>
+          <label><span class="sr-only">Search portfolios</span><input class="search" id="search" type="search" placeholder="Search by name or keyword"></label>
+        </div>
+        <ul class="grid" id="grid" aria-live="polite"></ul>
+        <div class="note">
+          <strong>Privacy first.</strong> Portfolios are public web pages. Never upload pupils' faces or names, school documents, IC numbers, phone numbers or home addresses. Practicum evidence must follow the Privacy &amp; Ethics Shield in the kit's User Guide.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap"><span>ED242 e-Portfolios · Faculty of Education, UiTM Puncak Alam</span><span>Built with the ED242 e-Portfolio Kit</span></div></footer>
+
+  <script>
+  (function () {
+    "use strict";
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const safeImg = (u) => (/^(\/media\/|https:\/\/)/.test(u || "") ? u : /^images\//.test(u || "") ? "/" + u : "");
+    const grid = document.getElementById("grid");
+    let all = [];
+
+    function render(list) {
+      if (!list.length) {
+        grid.innerHTML = `<li class="empty">${all.length ? "No portfolios match your search." : "No one has listed their portfolio yet. Be the first: sign in, then turn on “List my portfolio” in Customise."}</li>`;
+        return;
+      }
+      grid.innerHTML = list.map((p) => {
+        const img = safeImg(p.cover) || safeImg(p.photo);
+        const ini = esc((p.name || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase());
+        return `<li><a class="card" href="/p/${esc(p.slug)}/">
+          <div class="cover">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ini" aria-hidden="true">${ini}</span>`}</div>
+          <div class="body"><h3>${esc(p.name)}</h3>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ""}
+          <div class="meta">${p.semester ? "Semester " + esc(p.semester) + " · " : ""}${esc(p.works || 0)} work${p.works === 1 ? "" : "s"}</div></div></a></li>`;
+      }).join("");
+    }
+
+    fetch("/api/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
+      if (!me.signedIn) return;
+      document.body.classList.add("is-signed");
+      const href = `/p/${encodeURIComponent(me.slug)}/?edit#/home`;
+      document.getElementById("my-link").href = href;
+      document.getElementById("my-link-2").href = href;
+      document.getElementById("signed-as").innerHTML = `Signed in as ${esc(me.email)}. <a href="#" id="signout">Sign out</a>`;
+      document.getElementById("signout").addEventListener("click", (e) => {
+        e.preventDefault();
+        const f = document.createElement("form"); f.method = "POST"; f.action = "/auth/logout"; document.body.appendChild(f); f.submit();
+      });
+      if (me.admin) document.getElementById("admin-link").hidden = false;
+    }).catch(() => {});
+
+    fetch("/api/directory").then((r) => r.json()).then((d) => {
+      all = d.portfolios || [];
+      document.getElementById("dir-count").textContent = `${all.length} portfolio${all.length === 1 ? "" : "s"} listed by their owners.`;
+      render(all);
+    }).catch(() => { grid.innerHTML = `<li class="empty">The directory couldn't load right now.</li>`; });
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      render(!q ? all : all.filter((p) => `${p.name} ${p.tagline}`.toLowerCase().includes(q)));
+    });
+
+    const fades = document.querySelectorAll(".fade");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) fades.forEach((f) => f.classList.add("in"));
+    else {
+      const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { threshold: 0.15 });
+      fades.forEach((f, i) => { f.style.transitionDelay = Math.min(i, 5) * 70 + "ms"; io.observe(f); });
+    }
+  })();
+  </script>
+</body>
+</html>

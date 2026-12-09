@@ -119,3 +119,9 @@ body.editing .main-nav .nav-customise { display: block; }
 }
 @media print { .set-layout { display: none; } }
 .sem-btn[aria-pressed="true"] small { color: var(--ink-soft); }
+
+/* ---------- Shared platform (only present when served by _worker.js) ---------- */
+.platform-auth { margin-left: 8px; white-space: nowrap; background: var(--purple); color: #fff; border-color: var(--purple); }
+.platform-auth:hover { background: var(--purple-dark); color: #fff; }
+.theme-showcase .platform-auth { background: var(--sc-gold, #E0B85A); border-color: var(--sc-gold, #E0B85A); color: #14110C; }
+@media (max-width: 860px) { .platform-auth { padding: 4px 10px; font-size: .78rem; } }

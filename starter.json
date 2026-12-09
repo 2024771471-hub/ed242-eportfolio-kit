@@ -1,0 +1,53 @@
+{
+  "_README": [
+    "Starting point for a new student on the ED242 e-Portfolio platform.",
+    "The platform fills in the student's name and email when their portfolio is created."
+  ],
+  "settings": {
+    "siteTitle": "",
+    "theme": "clean",
+    "accent": "theme",
+    "accentCustom": "#4C2A85",
+    "font": "theme",
+    "corners": "theme",
+    "motion": "full",
+    "showEditButton": true,
+    "showcaseHeroLayers": []
+  },
+  "profile": {
+    "name": "",
+    "title": "Art & Design Education Trainee Teacher",
+    "tagline": "",
+    "photo": "",
+    "photoAlt": "",
+    "programme": "Bachelor of Education (Hons.) Art & Design Education (ED242)",
+    "institution": "Faculty of Education, UiTM Puncak Alam",
+    "currentSemester": 1,
+    "location": "",
+    "email": "",
+    "website": "",
+    "instagram": "",
+    "linkedin": "",
+    "bio": "",
+    "artistPhilosophy": "",
+    "teachingPhilosophy": ""
+  },
+  "artworks": [],
+  "teaching": {
+    "lessonPlans": [],
+    "teachingAids": [],
+    "videos": [],
+    "evidence": []
+  },
+  "reflections": [],
+  "achievements": [],
+  "cv": {
+    "education": [
+      { "years": "", "qualification": "Bachelor of Education (Hons.) Art & Design Education (ED242)", "institution": "UiTM Puncak Alam" }
+    ],
+    "experience": [],
+    "skills": [],
+    "languages": [],
+    "referees": "Available on request."
+  }
+}

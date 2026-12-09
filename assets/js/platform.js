@@ -1,0 +1,74 @@
+/* ED242 e-Portfolio Kit: shared-platform helpers (no need to edit)
+ * Only active when the page is served by the ED242 platform (_worker.js),
+ * which sets window.ED242_PLATFORM. On GitHub Pages or any static host
+ * this file does nothing.
+ */
+(function () {
+  "use strict";
+  const K = window.ED242;
+  const P = window.ED242_PLATFORM;
+  if (!P) return;
+  const { esc, icon } = K;
+  K.platform = P;
+
+  const api = async (path, opts = {}) => {
+    const r = await fetch(path, Object.assign({ credentials: "same-origin" }, opts, { headers: Object.assign({ "x-ed242": "1" }, opts.headers || {}) }));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.message || "Something went wrong. Please try again."), { status: r.status });
+    return j;
+  };
+
+  /** Upload a photo (data URL from the editor) to the platform's photo storage. */
+  K.platformUpload = async (dataUrl) => {
+    const blob = await (await fetch(dataUrl)).blob();
+    const j = await api("/api/upload", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+    return j.url;
+  };
+
+  /** Change web address and/or directory listing. */
+  K.platformAccount = (patch) => api("/api/account", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) });
+
+  K.platformSignOut = () => {
+    const f = document.createElement("form");
+    f.method = "POST"; f.action = "/auth/logout";
+    document.body.appendChild(f);
+    f.submit();
+  };
+
+  K.platformUrl = (slug) => `${location.origin}/p/${slug || P.slug}/`;
+
+  /* ---------- Header: sign in / my portfolio ---------- */
+  const inner = document.querySelector(".header-inner");
+  const editBtn = document.getElementById("edit-toggle");
+  if (inner && editBtn) {
+    let html = "";
+    if (!P.me) html = `<a class="btn btn-sm platform-auth" href="${esc(P.loginUrl)}">${P.demo ? "Get my portfolio" : "Sign in"}</a>`;
+    else if (!P.owner) html = `<a class="btn btn-sm platform-auth" href="/p/${esc(P.me.slug)}/?edit#/home">My portfolio</a>`;
+    if (html) editBtn.insertAdjacentHTML("beforebegin", html);
+  }
+  const homeLink = document.querySelector(".footer-inner span:last-child");
+  if (homeLink) homeLink.innerHTML = `<a href="/">ED242 e-Portfolios</a> · UiTM Puncak Alam`;
+
+  /* ---------- After the first render ---------- */
+  K.platformAfterStart = () => {
+    const params = new URLSearchParams(location.search);
+    if (P.owner && params.has("welcome")) {
+      params.delete("welcome");
+      const qs = params.toString().replace(/=(?=&|$)/g, "");
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      const first = (P.me && P.me.name ? P.me.name.split(" ")[0] : "");
+      const dlg = K.openModal({
+        title: `Welcome${first ? ", " + first : ""}!`,
+        body: `<p>Your ED242 e-Portfolio has been created. You're in <strong>Edit mode</strong>: every change saves automatically.</p>
+          <p class="muted" style="font-size:.9rem">Your address: <code>${esc(K.platformUrl())}</code><br>It isn't listed in the class directory until you choose to (Customise → Web address &amp; directory).</p>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" type="button" data-w="profile">${icon("edit")}Fill in my profile</button>
+            <a class="btn" href="#/settings" data-w="look">Choose my look</a>
+            <a class="btn" href="#/guide" data-w="guide">Read the quick guide</a>
+          </div>`,
+      });
+      dlg.querySelector('[data-w="profile"]').addEventListener("click", () => { K.closeModal(); K.editor.open("profile"); });
+      dlg.querySelectorAll('a[data-w]').forEach((a) => a.addEventListener("click", K.closeModal));
+    }
+  };
+})();

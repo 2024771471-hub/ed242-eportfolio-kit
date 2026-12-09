@@ -33,6 +33,55 @@
       <span class="pv-row"><b></b><b></b><b></b></span></span>`;
   };
 
+  /* Platform only: web address, class directory, sign out */
+  function platformSection() {
+    const P = K.platform, me = P.me || {};
+    return `
+      <section class="set-group" aria-labelledby="set-web-h">
+        <div class="set-head"><h2 id="set-web-h">Web address &amp; directory</h2><p class="muted">Signed in as ${esc(me.email || "")}</p></div>
+        <div class="grid grid-2" style="align-items:end">
+          <label class="field"><span>Your web address</span>
+            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><code style="white-space:nowrap">${esc(location.origin)}/p/</code>
+            <input class="input" style="flex:1;min-width:140px" type="text" id="set-slug" value="${esc(P.slug)}" autocomplete="off" spellcheck="false" aria-describedby="set-slug-help"></span>
+            <small id="set-slug-help">3–40 lowercase letters, numbers and hyphens. Old links stop working if you change it.</small></label>
+          <div class="btn-row"><button class="btn" type="button" data-plat="slug">Save address</button>
+            <button class="btn" type="button" data-plat="copy">${icon("copy")}Copy my link</button></div>
+        </div>
+        <label class="check" style="margin-top:18px"><input type="checkbox" data-plat="listed" ${me.listed ? "checked" : ""}>
+          <span>List my portfolio in the class directory on the home page. Anyone with your link can see your portfolio either way.</span></label>
+        <div class="btn-row" style="margin-top:18px"><button class="btn btn-danger" type="button" data-plat="signout">Sign out</button></div>
+      </section>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("button[data-plat]");
+    if (!b || !K.platform) return;
+    const what = b.dataset.plat;
+    if (what === "copy") { const ok = await K.copyText(K.platformUrl()); K.toast(ok ? "Link copied." : "Couldn't copy. Select the address and copy it.", ok ? "ok" : "error"); return; }
+    if (what === "signout") { K.platformSignOut(); return; }
+    if (what === "slug") {
+      const slug = document.getElementById("set-slug").value.trim().toLowerCase();
+      if (slug === K.platform.slug) { K.toast("That's already your address."); return; }
+      if (K.store.sync.state !== "saved") { K.toast("Please wait until your changes say \"All changes saved\", then try again.", "error"); return; }
+      b.disabled = true;
+      try {
+        const j = await K.platformAccount({ slug });
+        K.toast("Address changed. Taking you there…", "ok");
+        setTimeout(() => { location.href = `/p/${j.slug}/?edit#/settings`; }, 700);
+      } catch (err) { K.toast(err.message, "error"); b.disabled = false; }
+    }
+  });
+  document.addEventListener("change", async (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('input[data-plat="listed"]') || !K.platform) return;
+    el.disabled = true;
+    try {
+      const j = await K.platformAccount({ listed: el.checked });
+      if (K.platform.me) K.platform.me.listed = j.listed;
+      K.toast(j.listed ? "You're now listed in the class directory." : "Removed from the class directory.", "ok");
+    } catch (err) { el.checked = !el.checked; K.toast(err.message, "error"); }
+    el.disabled = false;
+  });
+
   K.views.settings = () => {
     const s = D().settings;
     const r = K.theme.resolve(s);
@@ -72,7 +121,7 @@
             <input class="input set-color" type="color" value="${esc(s.accentCustom || "#4C2A85")}" data-set="accentCustom"></label>
         </div>
         ${r.accentAdjusted ? `<p class="set-note">${icon("check")} We darkened this colour slightly so white text on buttons stays easy to read (WCAG AA).</p>` : ""}
-        <div class="set-sample" aria-label="Colour preview">
+        <div class="set-sample" role="group" aria-label="Colour preview">
           <span class="btn btn-primary" aria-hidden="true">Primary button</span>
           <span class="btn" aria-hidden="true">Secondary</span>
           <span class="set-link" aria-hidden="true">A text link</span>
@@ -108,13 +157,14 @@
         </div>
       </section>
 
+      ${K.store.remote ? platformSection() : ""}
       <section class="set-group" aria-labelledby="set-site-h">
         <div class="set-head"><h2 id="set-site-h">Site</h2></div>
         <div class="grid grid-2" style="align-items:start">
           <label class="field"><span>Browser tab title</span>
             <input class="input" type="text" value="${esc(s.siteTitle || "")}" data-set="siteTitle" placeholder="${esc((D().profile.name || "Your Name") + " · ED242 e-Portfolio")}"></label>
-          <label class="check" style="margin-top:28px"><input type="checkbox" data-set="showEditButton" ${s.showEditButton !== false ? "checked" : ""}>
-            <span>Show the Edit button to visitors. Turn this off before you share your link; you can still edit by adding <code>?edit</code> to your web address.</span></label>
+          ${K.store.platform ? "" : `<label class="check" style="margin-top:28px"><input type="checkbox" data-set="showEditButton" ${s.showEditButton !== false ? "checked" : ""}>
+            <span>Show the Edit button to visitors. Turn this off before you share your link; you can still edit by adding <code>?edit</code> to your web address.</span></label>`}
         </div>
         <div class="btn-row" style="margin-top:24px">
           <button class="btn" type="button" data-set-reset>${icon("reset")}Reset colour, font, corners & motion</button>

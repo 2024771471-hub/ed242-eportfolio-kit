@@ -8,10 +8,16 @@
 (function () {
   "use strict";
   const K = window.ED242;
-  const KEY = "ed242-kit:content:v1";
-  const META = "ed242-kit:meta:v1";
-  const CHECK = "ed242-kit:checklist:v1";
-  const BACKUP = "ed242-kit:content-backup:v1";
+  // On the shared platform (window.ED242_PLATFORM is set by the server) each portfolio
+  // gets its own storage keys, the owner's edits are saved to the server, and visitors
+  // never see browser drafts. On a normal static host none of this applies.
+  const P = window.ED242_PLATFORM || null;
+  const NS = P && P.slug ? ":" + P.slug : "";
+  const KEY = "ed242-kit:content:v1" + NS;
+  const META = "ed242-kit:meta:v1" + NS;
+  const CHECK = "ed242-kit:checklist:v1" + NS;
+  const BACKUP = "ed242-kit:content-backup:v1" + NS;
+  const PENDING = "ed242-kit:pending:v1" + NS;
   // Short fingerprint of a text, used to notice when content.json changed on the server
   const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
@@ -20,6 +26,9 @@
     source: "file",      // "file" | "browser"
     fileData: null,      // last content.json loaded from the server
     listeners: [],
+    remote: !!(P && P.owner),     // platform: signed-in owner, saves go to the server
+    platform: !!P,
+    sync: { state: "idle", at: null, message: "", listeners: [] },
   });
 
   const ls = {
@@ -83,6 +92,21 @@
     try { S.fileData = S.normalise(await S.loadFile()); }
     catch (e) { fileErr = e; }
 
+    if (S.remote) {
+      // Unsent changes from last time (e.g. the connection dropped)? Send them now.
+      const pending = ls.get(PENDING);
+      if (pending) {
+        try { S.data = S.normalise(JSON.parse(pending)); S.source = "server"; S.pushSoon(300); return { ok: true, recovered: true }; }
+        catch (_) { ls.del(PENDING); }
+      }
+      if (S.fileData) { S.data = structuredClone(S.fileData); S.source = "server"; S.setSync("saved"); return { ok: true }; }
+      return { ok: false, error: fileErr };
+    }
+    if (S.platform) {
+      if (S.fileData) { S.data = structuredClone(S.fileData); S.source = "file"; return { ok: true }; }
+      return { ok: false, error: fileErr };
+    }
+
     const saved = ls.get(KEY);
     if (saved) {
       let meta = {};
@@ -109,6 +133,13 @@
 
   /** Save current content to this browser. Returns false if storage is full. */
   S.save = () => {
+    if (S.remote) {
+      try { ls.set(PENDING, JSON.stringify(S.data)); } catch (_) {}
+      S.source = "server";
+      S.emit();
+      S.pushSoon();
+      return true;
+    }
     try {
       ls.set(KEY, JSON.stringify(S.data));
       ls.set(META, JSON.stringify({ savedAt: new Date().toISOString(), baseHash: S.baseHash || S.fileHash || null }));
@@ -120,6 +151,46 @@
       return false;
     }
   };
+
+  /* ---------- Platform: save to the server ---------- */
+  let pushTimer = 0, retries = 0;
+  S.onSync = (fn) => S.sync.listeners.push(fn);
+  S.setSync = (state, extra = {}) => {
+    S.sync.state = state;
+    if (extra.at) S.sync.at = extra.at;
+    S.sync.message = extra.message || "";
+    S.sync.listeners.forEach((fn) => fn(S.sync));
+  };
+  S.pushSoon = (delay = 700) => {
+    clearTimeout(pushTimer);
+    S.setSync("saving");
+    pushTimer = setTimeout(push, delay);
+  };
+  async function push() {
+    const body = JSON.stringify(S.data);
+    try {
+      const r = await fetch("/api/portfolio", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json", "x-ed242": "1" }, body });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        retries = 0;
+        if (JSON.stringify(S.data) === body) ls.del(PENDING);
+        S.setSync("saved", { at: j.updatedAt || Date.now() });
+        return;
+      }
+      if (r.status === 401) { S.setSync("signedout", { message: j.message }); return; }
+      if (r.status === 400 || r.status === 413) { S.setSync("error", { message: j.message || "This change couldn't be saved." }); K.toast(j.message || "This change couldn't be saved.", "error"); return; }
+      throw new Error("HTTP " + r.status);
+    } catch (_) {
+      retries++;
+      S.setSync("retrying");
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(push, Math.min(30000, 3000 * retries));
+    }
+  }
+  S.hasPending = () => !!ls.get(PENDING);
+  window.addEventListener("beforeunload", (e) => {
+    if (S.remote && ["saving", "retrying", "signedout"].includes(S.sync.state)) { e.preventDefault(); e.returnValue = ""; }
+  });
 
   S.hasBackup = () => !!ls.get(BACKUP);
   S.restoreBackup = () => {

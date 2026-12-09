@@ -258,6 +258,8 @@
     });
     render();
     K.editor.renderBar();
+    if (res.recovered) K.toast("Sending changes that hadn't reached the server yet…");
+    if (K.platformAfterStart) K.platformAfterStart();
   }
   start();
 })();

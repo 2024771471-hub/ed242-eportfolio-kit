@@ -14,7 +14,13 @@
   K.guide = {};
 
   /* ---------- Home: 3-step quick start ---------- */
-  K.guide.quickStart = [
+  // On the shared class site (signed in with UiTM Google) saving is automatic
+  const PL = !!window.ED242_PLATFORM;
+  K.guide.quickStart = PL ? [
+    { title: "Make it yours", text: "Click Edit (top right) and update your profile, photo and philosophies. Pick a theme in Customise." },
+    { title: "Add your evidence", text: "Upload artworks, RPH, teaching aids and reflections each semester. Name every file with the Unit 3 generator." },
+    { title: "It saves itself", text: "Every change saves automatically. Share your link (Customise → Copy my link) and download a backup now and then." },
+  ] : [
     { title: "Make it yours", text: "Click Edit (top right) and update your profile, photo and philosophies. Or open content.json in any text editor." },
     { title: "Add your evidence", text: "Upload artworks, RPH, teaching aids and reflections each semester. Name every file with the Unit 3 generator." },
     { title: "Save & publish", text: "Click Export content.json, put it in your site folder, then upload the folder to Cloudflare Pages or GitHub Pages for free." },
@@ -143,21 +149,21 @@
   <li><strong>Achievements &amp; CV</strong>: a timeline plus a printable one-page CV.</li>
   <li><strong>User Guide</strong>: this page, including the file name generator and semester checklist.</li>
 </ul>
-<div class="callout"><strong>Two ways to edit.</strong> (1) Click <em>Edit</em> on your site and use the forms, then <em>Export content.json</em>. (2) Open <code>content.json</code> in a text editor and change the text directly. Both end in the same place: one file holds all your content.</div>
+${PL ? `<div class="callout"><strong>How editing works here.</strong> Click <em>Edit</em> and use the forms. Every change saves automatically to the class site; the bar at the bottom says <em>All changes saved</em>. Use <em>Download backup</em> now and then to keep your own copy.</div>` : `<div class="callout"><strong>Two ways to edit.</strong> (1) Click <em>Edit</em> on your site and use the forms, then <em>Export content.json</em>. (2) Open <code>content.json</code> in a text editor and change the text directly. Both end in the same place: one file holds all your content.</div>`}
 <p>Use it to prepare for practicum, show lecturers your progress, support your final-year showcase, and later share with schools when you apply for teaching posts.</p>`,
     },
     {
       n: 2, title: "Setting up your profile",
       body: `
 <ol>
-  <li><strong>Get your own copy</strong> of the kit (see Unit 7 and the README).</li>
+  ${PL ? "" : "<li><strong>Get your own copy</strong> of the kit (see Unit 7 and the README).</li>"}
   <li>Open your site and click <strong>Edit</strong> → <strong>Edit profile</strong> on the About page.</li>
   <li>Add a clear, friendly photo: plain background, natural light, shoulders up. Square or portrait (4:5) works best.</li>
   <li>Write your <strong>bio</strong> (80–120 words): semester, interests, media you work in, what this portfolio contains.</li>
   <li>Write your <strong>artist philosophy</strong>: what you make, why, and how. Use "I" statements and concrete nouns (materials, places, subjects).</li>
   <li>Write your <strong>teaching philosophy</strong>: what you believe about how pupils learn art, and what that looks like in your classroom.</li>
 </ol>
-<div class="callout"><strong>Make it look like you.</strong> In Edit mode, open <a href="#/settings">Customise</a> to pick a theme (Gallery Minimal, Ink Showcase or Clean Studio), an accent colour, a typeface, corner style and motion level. Changes show instantly; export to keep them.</div>
+<div class="callout"><strong>Make it look like you.</strong> In Edit mode, open <a href="#/settings">Customise</a> to pick a theme (Gallery Minimal, Ink Showcase or Clean Studio), an accent colour, a typeface, corner style and motion level. Changes show instantly${PL ? " and save automatically" : "; export to keep them"}.</div>
 <div class="callout gold"><strong>Prompt starters.</strong> "My work begins with…" · "I am drawn to…" · "In my classroom, pupils will…" · "I believe art education should…"</div>
 <p>Changes you make with the Edit forms are saved in <em>this browser only</em> until you export. You'll see "Unsaved browser edits" in the editor bar as a reminder.</p>`,
     },
@@ -231,7 +237,25 @@ S3_ADE111_ART_Daun-Sireh-Repeat_2025-04-12_v01.jpg</pre>
     },
     {
       n: 7, title: "Saving, publishing & keeping it alive",
-      body: `
+      body: PL ? `
+<h3>Saving</h3>
+<ul>
+  <li>Every change saves automatically. Watch the bar at the bottom: <em>Saving…</em> then <em>All changes saved</em>.</li>
+  <li>If it says <em>Retrying</em>, your connection dropped. Keep the page open; it sends your changes when you're back online.</li>
+  <li>Click <strong>Download backup</strong> at the end of each semester and keep the file in your Google Drive.</li>
+</ul>
+<h3>Sharing your link</h3>
+<ul>
+  <li>Customise → <strong>Web address &amp; directory</strong> → <em>Copy my link</em>. Anyone with the link can view your portfolio; only you can edit it.</li>
+  <li>Tick <em>List my portfolio in the class directory</em> to appear on the class home page.</li>
+  <li>Want your own personal copy too? Download a backup, then follow the README to publish it on GitHub Pages.</li>
+</ul>
+<h3>Keep it alive</h3>
+<ul>
+  <li>Update at the end of every semester (use the checklist below).</li>
+  <li>Before sharing, click <strong>Done</strong> and check your portfolio as a visitor sees it.</li>
+</ul>
+{{CHECKLIST_TOOL}}` : `
 <h3>Save your browser edits</h3>
 <ol>
   <li>In Edit mode, click <strong>Export content.json</strong>. A file downloads.</li>

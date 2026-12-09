@@ -223,7 +223,9 @@
     });
 
     dlg.querySelector("[data-delete]")?.addEventListener("click", async () => {
-      const yes = await K.confirm("Delete this item?", `"${value.title || "This item"}" will be removed from your portfolio in this browser. You can undo by clicking "Discard browser edits" if you haven't exported yet.`, "Delete");
+      const yes = await K.confirm("Delete this item?", K.store.remote
+        ? `"${value.title || "This item"}" will be removed from your portfolio. This can't be undone (unless you have a downloaded backup).`
+        : `"${value.title || "This item"}" will be removed from your portfolio in this browser. You can undo by clicking "Discard browser edits" if you haven't exported yet.`, "Delete");
       if (yes) { K.store.remove(schema.path, value.id); K.toast("Deleted.", "ok"); }
     });
   };
@@ -240,6 +242,20 @@
         if (!file) return;
         try {
           const data = await K.compressImage(file);
+          if (K.store.remote) {
+            // Platform: send the photo to the server's photo storage, keep only its address
+            if (/^data:image\/svg/i.test(data)) throw new Error("SVG files can't be uploaded here. Please use JPG, PNG or WEBP.");
+            const submit = fs.closest("form") && fs.closest(".modal-dialog").querySelector('button[form="edit-form"]');
+            if (submit) submit.disabled = true;
+            K.toast("Uploading photo…");
+            try {
+              const url = await K.platformUpload(data);
+              hidden.value = url; path.value = url;
+              show(url);
+              K.toast("Photo uploaded.", "ok");
+            } finally { if (submit) submit.disabled = false; }
+            return;
+          }
           hidden.value = data; path.value = ""; path.placeholder = "(uploaded photo stored in content.json)";
           show(data);
           K.toast(`Photo ready (${Math.round((data.length * 0.75) / 1024)} KB).`);
@@ -267,6 +283,7 @@
     const bar = document.getElementById("editor-bar");
     if (!K.editing) { bar.hidden = true; bar.innerHTML = ""; return; }
     bar.hidden = false;
+    if (K.store.remote) { renderPlatformBar(bar); return; }
     const browser = K.store.source === "browser";
     const kb = Math.round(K.store.storageBytes() / 1024);
     bar.innerHTML = `
@@ -294,11 +311,36 @@
     });
   };
 
+  /* Platform editor bar: save status instead of export reminders */
+  function renderPlatformBar(bar) {
+    const s = K.store.sync;
+    const time = s.at ? new Date(s.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    const status = {
+      saving: "Saving…",
+      saved: `<b>All changes saved</b>${time ? " · " + time : ""}`,
+      retrying: "<b>Offline?</b> Retrying save…",
+      signedout: `<b>Signed out.</b> <a href="${K.platform ? K.esc(K.platform.loginUrl) : "/auth/login"}" style="color:#F0D98C">Sign in again</a> to save`,
+      error: `<b>Not saved:</b> ${K.esc(s.message || "please try again")}`,
+      idle: "Your portfolio",
+    }[s.state] || "";
+    bar.innerHTML = `
+      <span class="status" role="status">${status}</span>
+      <a class="btn" href="#/settings">${icon("edit")}Customise</a>
+      <button class="btn" type="button" data-act="view">${icon("link")}View as visitor</button>
+      <button class="btn" type="button" data-act="export">${icon("download")}Download backup</button>
+      <button class="btn" type="button" data-act="import">${icon("upload")}Import</button>`;
+    bar.querySelector('[data-act="view"]').addEventListener("click", () => E.setEditing(false));
+    bar.querySelector('[data-act="export"]').addEventListener("click", () => { K.store.exportJson(); K.toast("Backup downloaded (content.json). Keep it somewhere safe.", "ok"); });
+    bar.querySelector('[data-act="import"]').addEventListener("click", () => document.getElementById("import-input").click());
+  }
+
   E.init = () => {
     const params = new URLSearchParams(location.search);
     const toggle = document.getElementById("edit-toggle");
     const settings = (D() && D().settings) || {};
-    const allowed = D() ? settings.showEditButton !== false || params.has("edit") : false;
+    // On the platform only the signed-in owner can edit; elsewhere the content.json setting decides
+    const allowed = !D() ? false : K.store.platform ? K.store.remote : settings.showEditButton !== false || params.has("edit");
+    if (K.store.remote) K.store.onSync(() => E.renderBar());
     toggle.hidden = !allowed;
     toggle.addEventListener("click", () => E.setEditing(!K.editing));
     let resume = false;
