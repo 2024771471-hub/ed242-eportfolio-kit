@@ -178,7 +178,7 @@ This gives you a free website **and** a proper editing screen: you sign in, fill
 **B. Edit with Pages CMS (every time)**
 1. Go to [app.pagescms.org](https://app.pagescms.org) and **Sign in with GitHub**. Allow it to access your portfolio repository when asked.
 2. Pick your repository. You'll see **My e-Portfolio** with sections for Look & settings, Profile, Studio artworks, Teaching practice, Reflections, Achievements and CV.
-3. Change things in the forms. To add an artwork, open **Studio artworks** → **Add an entry**, fill it in and upload the photo (it goes into `images/artworks/`).
+3. Change things in the forms. To add an artwork, open **Studio artworks** → **Add an entry**, fill it in and upload the photo (choose the `artworks` folder inside the image library to keep things tidy).
 4. Click **Save**. Your site updates on its own about a minute later. Press **Ctrl + Shift + R** on your site if you still see the old version.
 
 > 💡 You can still use the **Edit** button on your live site to try things out (for example on the Customise page). Those changes stay in that browser until you export. If you save something in Pages CMS later, your site shows the Pages CMS version and keeps the browser edits aside; Edit mode offers **Restore older browser edits** if you need them.
