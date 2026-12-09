@@ -1,0 +1,273 @@
+# ===============================================================
+# Pages CMS settings for the ED242 e-Portfolio Kit
+# ---------------------------------------------------------------
+# Lets you edit content.json with simple forms and upload photos
+# at https://app.pagescms.org (sign in with GitHub, pick your repo).
+# Every Save is committed to your repository, and your site
+# updates by itself about a minute later.
+# You don't need to change this file.
+# ===============================================================
+
+media:
+  - name: artworks
+    label: Artwork photos
+    input: images/artworks
+    output: images/artworks
+    extensions: [jpg, jpeg, png, webp, gif, svg]
+  - name: teaching
+    label: Teaching photos
+    input: images/teaching
+    output: images/teaching
+    extensions: [jpg, jpeg, png, webp, gif, svg]
+  - name: profile
+    label: Profile & cover
+    input: images/profile
+    output: images/profile
+    extensions: [jpg, jpeg, png, webp, gif, svg]
+  - name: files
+    label: PDF files (RPH)
+    input: files
+    output: files
+    extensions: [pdf]
+
+content:
+  - name: portfolio
+    label: My e-Portfolio
+    type: file
+    path: content.json
+    fields:
+      - name: _README
+        type: string
+        list: true
+        hidden: true
+
+      # ---------------- Look & settings ----------------
+      - name: settings
+        label: Look & settings
+        type: object
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - name: theme
+            label: Theme
+            type: select
+            options:
+              values:
+                - { value: minimal, label: "Gallery Minimal" }
+                - { value: showcase, label: "Ink Showcase" }
+                - { value: clean, label: "Clean Studio" }
+          - name: accent
+            label: Accent colour
+            type: select
+            options:
+              values:
+                - { value: theme, label: "Theme default" }
+                - { value: purple, label: "UiTM purple" }
+                - { value: blue, label: "Ocean blue" }
+                - { value: teal, label: "Teal" }
+                - { value: crimson, label: "Crimson" }
+                - { value: forest, label: "Forest" }
+                - { value: charcoal, label: "Charcoal" }
+                - { value: custom, label: "Custom (set below)" }
+          - { name: accentCustom, label: "Custom colour (e.g. #4C2A85)", type: string, description: "Used only when Accent colour is Custom." }
+          - name: font
+            label: Typeface
+            type: select
+            options:
+              values:
+                - { value: theme, label: "Theme default" }
+                - { value: gallery, label: "Gallery (serif + sans)" }
+                - { value: modern, label: "Modern (bold sans)" }
+                - { value: native, label: "Native (device font)" }
+                - { value: classic, label: "Classic (Georgia)" }
+          - name: corners
+            label: Corners
+            type: select
+            options:
+              values: [theme, sharp, soft, round]
+          - name: motion
+            label: Motion
+            type: select
+            options:
+              values: [full, subtle, "off"]
+          - { name: siteTitle, label: "Browser tab title", type: string }
+          - { name: showEditButton, label: "Show the Edit button to visitors", type: boolean, description: "Turn off before you share your link." }
+          - name: showcaseHeroLayers
+            label: "Ink Showcase cover layers (optional)"
+            type: object
+            list: true
+            description: "Transparent PNG layers for the cover. Bigger depth = moves more. Leave empty to use your featured artworks."
+            fields:
+              - { name: image, type: image, options: { media: profile } }
+              - { name: depth, type: number }
+
+      # ---------------- Profile ----------------
+      - name: profile
+        label: Profile
+        type: object
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - { name: name, label: "Full name", type: string, required: true }
+          - { name: title, label: "Title / role", type: string }
+          - { name: tagline, label: "Tagline (one sentence)", type: string }
+          - { name: photo, label: "Profile photo", type: image, options: { media: profile } }
+          - { name: photoAlt, label: "Photo description (alt text)", type: string }
+          - { name: programme, label: "Programme", type: string }
+          - { name: institution, label: "Faculty / campus", type: string }
+          - { name: currentSemester, label: "Current semester (1–8)", type: number }
+          - { name: location, type: string }
+          - { name: email, type: string }
+          - { name: website, label: "Website (optional)", type: string }
+          - { name: instagram, label: "Instagram (optional)", type: string }
+          - { name: linkedin, label: "LinkedIn link (optional)", type: string }
+          - { name: bio, label: "About me (80–120 words)", type: text }
+          - { name: artistPhilosophy, label: "Artist philosophy", type: text }
+          - { name: teachingPhilosophy, label: "Teaching philosophy", type: text }
+
+      # ---------------- Studio artworks ----------------
+      - name: artworks
+        label: Studio artworks
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{title} (Sem {semester})"
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - { name: id, type: string, hidden: true }
+          - { name: title, type: string, required: true }
+          - { name: image, label: "Photo", type: image, required: true, options: { media: artworks } }
+          - { name: alt, label: "Photo description (alt text)", type: string }
+          - { name: semester, label: "Semester (1–8)", type: number }
+          - { name: year, type: number }
+          - { name: course, label: "Course (code or name)", type: string }
+          - name: dimension
+            label: Type
+            type: select
+            options:
+              values: [2D, 3D]
+          - { name: medium, type: string }
+          - { name: size, type: string }
+          - { name: description, type: text }
+          - { name: featured, label: "Featured (spotlight, gallery & CV)", type: boolean }
+
+      # ---------------- Teaching practice ----------------
+      - name: teaching
+        label: Teaching practice
+        type: object
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - name: lessonPlans
+            label: "Lesson plans (RPH)"
+            type: object
+            list: { collapsible: { collapsed: true, summary: "{title}" } }
+            fields:
+              - { name: id, type: string, hidden: true }
+              - { name: title, type: string, required: true }
+              - name: context
+                type: select
+                options: { values: [Microteaching, Practicum, Coursework] }
+              - { name: form, label: "Form / level", type: string }
+              - { name: subject, type: string }
+              - { name: topic, type: string }
+              - { name: date, type: date }
+              - { name: duration, type: string }
+              - { name: file, label: "RPH link or PDF path", type: string, description: "Google Drive/OneDrive link (Anyone with the link can view), or upload a PDF to the files folder and type files/your-file.pdf" }
+              - { name: summary, type: text }
+          - name: teachingAids
+            label: "Teaching aids (ABM/BBM)"
+            type: object
+            list: { collapsible: { collapsed: true, summary: "{title}" } }
+            fields:
+              - { name: id, type: string, hidden: true }
+              - { name: title, type: string, required: true }
+              - name: type
+                type: select
+                options: { values: [ABM, BBM] }
+              - { name: image, label: "Photo", type: image, options: { media: teaching } }
+              - { name: alt, label: "Photo description (alt text)", type: string }
+              - { name: description, label: "How it works", type: text }
+              - { name: usedIn, label: "Used in (lesson)", type: string }
+          - name: videos
+            label: "Microteaching videos"
+            type: object
+            list: { collapsible: { collapsed: true, summary: "{title}" } }
+            fields:
+              - { name: id, type: string, hidden: true }
+              - { name: title, type: string, required: true }
+              - { name: url, label: "Video link", type: string, description: "YouTube (Unlisted), Google Drive (link-only) or Vimeo" }
+              - { name: date, type: date }
+              - { name: duration, type: string }
+              - { name: notes, type: text }
+          - name: evidence
+            label: "Practicum evidence"
+            type: object
+            description: "Privacy & Ethics Shield: no pupil faces, names or school documents. Get your guru pembimbing's permission first."
+            list: { collapsible: { collapsed: true, summary: "{title}" } }
+            fields:
+              - { name: id, type: string, hidden: true }
+              - { name: title, type: string, required: true }
+              - name: type
+                type: select
+                options: { values: ["Pupil work sample", "Classroom display", "My teaching material", "Other"] }
+              - { name: date, type: date }
+              - { name: image, label: "Photo", type: image, options: { media: teaching } }
+              - { name: alt, label: "Photo description (alt text)", type: string }
+              - { name: description, type: text }
+              - { name: anonymised, label: "I confirm: no faces, names or school documents, and I have permission", type: boolean }
+
+      # ---------------- Reflections ----------------
+      - name: reflections
+        label: "Reflections (Kolb's cycle)"
+        type: object
+        list: { collapsible: { collapsed: true, summary: "{title}" } }
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - { name: id, type: string, hidden: true }
+          - { name: title, type: string, required: true }
+          - { name: date, type: date }
+          - { name: link, label: "Linked artwork or lesson", type: string }
+          - { name: experience, label: "1. Concrete Experience: what happened?", type: text }
+          - { name: observation, label: "2. Reflective Observation: what did I notice?", type: text }
+          - { name: conceptualisation, label: "3. Abstract Conceptualisation: what does it mean?", type: text }
+          - { name: experimentation, label: "4. Active Experimentation: what will I do next?", type: text }
+
+      # ---------------- Achievements ----------------
+      - name: achievements
+        label: Achievements
+        type: object
+        list: { collapsible: { collapsed: true, summary: "{year} {title}" } }
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - { name: id, type: string, hidden: true }
+          - { name: title, type: string, required: true }
+          - { name: year, type: number }
+          - { name: category, type: string, description: "e.g. Exhibition, Award, Workshop, Leadership, Certificate, Community" }
+          - { name: organiser, label: "Organiser / venue", type: string }
+          - { name: description, type: text }
+          - { name: showOnCV, label: "Show on printable CV", type: boolean }
+
+      # ---------------- CV ----------------
+      - name: cv
+        label: "CV details"
+        type: object
+        fields:
+          - { name: _help, type: text, hidden: true }
+          - name: education
+            type: object
+            list: true
+            fields:
+              - { name: years, type: string }
+              - { name: qualification, type: string }
+              - { name: institution, type: string }
+          - name: experience
+            label: "Teaching experience"
+            type: object
+            list: true
+            fields:
+              - { name: years, type: string }
+              - { name: role, type: string }
+              - { name: place, type: string }
+              - { name: details, type: text }
+          - { name: skills, type: string, list: true }
+          - { name: languages, type: string, list: true }
+          - { name: referees, type: string }
