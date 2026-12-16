@@ -293,6 +293,7 @@ Instead of every student publishing their own copy, you can run **one site** on 
 | `ADMIN_EMAILS` | Text | your email(s), comma-separated |
 | `STUDENT_DOMAINS` | Text | optional, default `student.uitm.edu.my` |
 | `LECTURER_DOMAINS` | Text | optional, default `uitm.edu.my` |
+| `SHOWCASE_EMAIL` | Text | optional: whose portfolio the home page's *See an example portfolio* button opens (default: the first student in `ADMIN_EMAILS`) |
 | `MEDIA_QUOTA_MB` | Text | optional, photo space per student (default `60`) |
 
 3. **Deployments → ⋯ → Retry deployment** so the new settings take effect.

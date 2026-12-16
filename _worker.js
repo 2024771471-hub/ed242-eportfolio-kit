@@ -6,6 +6,9 @@
      /p/<name>/           a student's portfolio (the kit), public
      /auth/login          "Sign in with Google" (UiTM accounts only)
      /lecturer            lecturers' student list, by batch and semester
+     /showcase            the home page's example button: goes straight to the site
+                          owner's own portfolio (SHOWCASE_EMAIL, else the first
+                          student in ADMIN_EMAILS); /p/demo/ if there is none
      /admin               list of all accounts (ADMIN_EMAILS only)
    Who can sign in (decided from the email every time someone signs in):
      STUDENT   matric number @student.uitm.edu.my, e.g. 2024123456@student.uitm.edu.my
@@ -25,12 +28,13 @@
      ADMIN_EMAILS           e.g. you@student.uitm.edu.my,lecturer@uitm.edu.my
      STUDENT_DOMAINS        optional, default student.uitm.edu.my
      LECTURER_DOMAINS       optional, default uitm.edu.my
+     SHOWCASE_EMAIL         optional, whose portfolio /showcase opens
      MEDIA_QUOTA_MB         optional, photo space per student (default 60)
    On GitHub Pages or a plain static host this file does nothing; the
    kit keeps working as a single static portfolio.
    ===================================================================== */
 
-const RESERVED = new Set(["demo", "admin", "api", "auth", "media", "p", "assets", "images", "files", "hub", "www", "login", "logout", "settings", "new", "lecturer", "lecturers", "staff"]);
+const RESERVED = new Set(["demo", "admin", "api", "auth", "media", "p", "assets", "images", "files", "hub", "www", "login", "logout", "settings", "new", "lecturer", "lecturers", "staff", "showcase"]);
 const MATRIC_RE = /^\d{10}$/;        // UiTM matric numbers: 10 digits, starting with the intake year (2024123456)
 const STAFF_SLUG = /^staff-/;          // lecturers get an internal placeholder address that never shows a portfolio
 const ALLOWED_UPLOAD = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
@@ -77,6 +81,7 @@ function cfg(env) {
     studentDomains: list(env.STUDENT_DOMAINS, "student.uitm.edu.my"),
     lecturerDomains: list(env.LECTURER_DOMAINS, "uitm.edu.my"),
     admins: list(env.ADMIN_EMAILS, ""),
+    showcase: list(env.SHOWCASE_EMAIL, ""),
     quota: Math.max(5, Number(env.MEDIA_QUOTA_MB) || 60) * 1024 * 1024,
   };
 }
@@ -356,6 +361,16 @@ async function portfolioContent(req, env, url, slug) {
   return new Response(row.content, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
+/** The home page's example portfolio: the site owner's own, live. */
+async function showcaseRedirect(env, url) {
+  const c = cfg(env);
+  for (const email of c.showcase.concat(c.admins)) {
+    const row = await env.DB.prepare("SELECT slug FROM users WHERE email = ? AND role = 'student' AND disabled = 0").bind(email).first();
+    if (row) return new Response(null, { status: 302, headers: { location: `${url.origin}/p/${row.slug}/`, "cache-control": "no-store" } });
+  }
+  return new Response(null, { status: 302, headers: { location: `${url.origin}/p/demo/`, "cache-control": "no-store" } });
+}
+
 /* ---------------- API ---------------- */
 async function apiSave(req, env, user) {
   const text = await req.text();
@@ -494,7 +509,7 @@ export default {
     const method = req.method;
     try {
       // Static files that are not part of the platform
-      if (!/^\/($|p\/|auth\/|api\/|media\/|admin\/?$|lecturer\/?$)/.test(path)) return env.ASSETS.fetch(req);
+      if (!/^\/($|p\/|auth\/|api\/|media\/|admin\/?$|lecturer\/?$|showcase\/?$)/.test(path)) return env.ASSETS.fetch(req);
 
       if (path.startsWith("/media/")) return serveMedia(env, decodeURIComponent(path.slice(7)));
 
@@ -503,6 +518,7 @@ export default {
       if (path === "/") return assetFetch(env, url.origin, "/hub.html");
       if (path === "/admin" || path === "/admin/") return assetFetch(env, url.origin, "/admin.html");
       if (path === "/lecturer" || path === "/lecturer/") return assetFetch(env, url.origin, "/lecturer.html");
+      if (path === "/showcase" || path === "/showcase/") return showcaseRedirect(env, url);
 
       if (path === "/auth/login" && method === "GET") return authLogin(req, env, url);
       if (path === "/auth/callback" && method === "GET") return authCallback(req, env, url);
