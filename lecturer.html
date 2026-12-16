@@ -84,6 +84,7 @@
       <a class="brand" href="/">ED242 <span>e-Portfolios</span></a>
       <span class="who" id="who"></span>
       <a class="btn" id="admin-link" href="/admin" hidden>Admin</a>
+      <button class="btn" type="button" id="to-student" hidden>Switch to student mode</button>
       <button class="btn" type="button" id="signout" hidden>Sign out</button>
     </div>
   </header>
@@ -235,7 +236,19 @@
       document.getElementById("who").textContent = `${me.email}${me.role === "lecturer" ? " · lecturer" : ""}`;
       const so = document.getElementById("signout"); so.hidden = false; so.addEventListener("click", signOut);
       if (me.admin) document.getElementById("admin-link").hidden = false;
+      if (me.canSwitch) {
+        document.getElementById("who").textContent = `${me.email} · admin, ${me.role} mode`;
+        const ts = document.getElementById("to-student"); ts.hidden = false;
+        ts.textContent = me.role === "lecturer" ? "Switch to student mode" : "Open my portfolio";
+        ts.addEventListener("click", () => me.role === "lecturer" ? switchMode("student", ts) : (location.href = `/p/${encodeURIComponent(me.slug)}/?edit#/home`));
+      }
     }).catch(() => {});
+    function switchMode(mode, btn) {
+      if (btn) btn.disabled = true;
+      fetch("/api/mode", { method: "POST", credentials: "same-origin", headers: { "x-ed242": "1", "content-type": "application/json" }, body: JSON.stringify({ mode }) })
+        .then((r) => r.json()).then((j) => { if (!j.home) throw new Error(); const go = (href) => { const u = new URL(href, location.href); if (u.pathname + u.search === location.pathname + location.search) { location.hash = u.hash; location.reload(); } else location.href = href; }; go(j.home); })
+        .catch(() => { if (btn) btn.disabled = false; alert("Couldn't switch modes. Please try again."); });
+    }
 
     fetch("/api/lecturer/students", { credentials: "same-origin" }).then(async (r) => {
       const body = await r.json().catch(() => ({}));

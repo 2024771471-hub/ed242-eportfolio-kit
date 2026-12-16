@@ -36,6 +36,14 @@
     .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .cta small { color: var(--muted); width: 100%; margin-top: 4px; }
     .signed { display: none; }
+    #signout { margin-left: .35em; }
+    .modebox { display: none; margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: #F3EFFA; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .modebox.on { display: flex; }
+    .modebox b { font-size: .9rem; }
+    .modebox .seg { display: inline-flex; background: #fff; border-radius: 999px; padding: 4px; gap: 4px; }
+    .modebox .seg button { min-height: 36px; padding: 6px 16px; border-radius: 999px; border: 0; background: transparent; font-family: inherit; font-size: .88rem; font-weight: 600; color: var(--soft); cursor: pointer; }
+    .modebox .seg button[aria-pressed="true"] { background: var(--purple); color: #fff; }
+    .modebox small { color: var(--muted); font-size: .82rem; width: 100%; }
     body.is-signed .signed { display: inline-flex; }
     body.is-signed .unsigned { display: none; }
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; padding: 0; margin: 40px 0 0; counter-reset: s; }
@@ -89,6 +97,11 @@
         <a class="btn btn-outline" href="/p/demo/">See a demo portfolio</a>
         <small class="unsigned"><strong>Students:</strong> sign in with your matric-number email (<strong>2024123456@student.uitm.edu.my</strong>).<br><strong>Lecturers:</strong> sign in with your staff email (<strong>name@uitm.edu.my</strong>) to view students' portfolios by batch and semester.</small>
         <small class="signed" id="signed-as"></small>
+      </div>
+      <div class="modebox" id="modebox" role="group" aria-labelledby="mode-label">
+        <b id="mode-label">Admin · use the site as</b>
+        <span class="seg"><button type="button" data-mode="student">Student</button><button type="button" data-mode="lecturer">Lecturer</button></span>
+        <small>Student mode: your own portfolio, editable. Lecturer mode: the student list, every portfolio view-only.</small>
       </div>
       <ol class="steps">
         <li class="fade"><h2>Sign in</h2><p>Choose your UiTM Google account. No new password, no setup.</p></li>
@@ -153,7 +166,20 @@
         const f = document.createElement("form"); f.method = "POST"; f.action = "/auth/logout"; document.body.appendChild(f); f.submit();
       });
       if (me.admin) document.getElementById("admin-link").hidden = false;
+      if (me.canSwitch) {
+        const box = document.getElementById("modebox"); box.classList.add("on");
+        box.querySelectorAll("button[data-mode]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.mode === me.role));
+          b.addEventListener("click", () => { if (b.dataset.mode !== me.role) switchMode(b.dataset.mode, b); });
+        });
+      }
     }).catch(() => {});
+    function switchMode(mode, btn) {
+      if (btn) btn.disabled = true;
+      fetch("/api/mode", { method: "POST", credentials: "same-origin", headers: { "x-ed242": "1", "content-type": "application/json" }, body: JSON.stringify({ mode }) })
+        .then((r) => r.json()).then((j) => { if (!j.home) throw new Error(); const go = (href) => { const u = new URL(href, location.href); if (u.pathname + u.search === location.pathname + location.search) { location.hash = u.hash; location.reload(); } else location.href = href; }; go(j.home); })
+        .catch(() => { if (btn) btn.disabled = false; alert("Couldn't switch modes. Please try again."); });
+    }
 
     fetch("/api/directory").then((r) => r.json()).then((d) => {
       all = d.portfolios || [];

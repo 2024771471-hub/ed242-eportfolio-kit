@@ -47,8 +47,17 @@
     if (!P.me) html = `<a class="btn btn-sm platform-auth" href="${esc(P.loginUrl)}">${P.demo ? "Get my portfolio" : "Sign in"}</a>`;
     else if (lecturer) html = `<a class="btn btn-sm platform-auth" href="/lecturer">Student list</a>`;
     else if (!P.owner) html = `<a class="btn btn-sm platform-auth" href="/p/${esc(P.me.slug)}/?edit#/home">My portfolio</a>`;
+    // Admins can flip between their student account and the lecturer view
+    if (P.me && P.me.canSwitch) html += `<button class="btn btn-sm platform-mode" type="button" data-mode="${lecturer ? "student" : "lecturer"}">${lecturer ? "Student mode" : "Lecturer mode"}</button>`;
     if (html) editBtn.insertAdjacentHTML("beforebegin", html);
   }
+  const modeBtn = document.querySelector(".platform-mode");
+  if (modeBtn) modeBtn.addEventListener("click", () => {
+    modeBtn.disabled = true;
+    api("/api/mode", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: modeBtn.dataset.mode }) })
+      .then((j) => { const go = (href) => { const u = new URL(href, location.href); if (u.pathname + u.search === location.pathname + location.search) { location.hash = u.hash; location.reload(); } else location.href = href; }; go(j.home); })
+      .catch((e) => { modeBtn.disabled = false; K.toast(e.message, "error"); });
+  });
   const homeLink = document.querySelector(".footer-inner span:last-child");
   if (homeLink) homeLink.innerHTML = `<a href="/">ED242 e-Portfolios</a> · UiTM Puncak Alam`;
 
@@ -59,7 +68,7 @@
     if (lecturer && !P.demo) {
       let seen = false;
       try { seen = sessionStorage.getItem("ed242-lecturer-note") === "1"; sessionStorage.setItem("ed242-lecturer-note", "1"); } catch (_) {}
-      if (!seen) K.toast("Lecturer view: read-only. Use Student list (top right) to open another student.");
+      if (!seen) K.toast(P.me.canSwitch ? "Lecturer mode: read-only, even your own portfolio. Use Student mode (top right) to edit again." : "Lecturer view: read-only. Use Student list (top right) to open another student.");
     }
     if (P.owner && params.has("welcome")) {
       params.delete("welcome");

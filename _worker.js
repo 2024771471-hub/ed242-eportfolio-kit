@@ -14,6 +14,9 @@
                → view-only: no portfolio, no Edit button, can't save anything,
                  plus the student list at /lecturer
      Anyone else can't sign in.
+   Admins (ADMIN_EMAILS) can switch modes on the home page, /lecturer or /admin:
+     Student mode   their own portfolio, editable (only if the admin is a student)
+     Lecturer mode  view-only with the student list, exactly as a lecturer sees it
    Data:   D1 database  (binding name: DB)
    Photos: R2 bucket    (binding name: MEDIA)
    Settings (Cloudflare Pages → Settings → Variables and secrets):
@@ -134,6 +137,8 @@ function ensureSchema(env) {
       const add = [];
       if (!have.has("role")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'"));
       if (!have.has("matric")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN matric TEXT"));
+      const ses = await env.DB.prepare("PRAGMA table_info(sessions)").all();
+      if (!ses.results.some((r) => r.name === "act_as")) add.push(env.DB.prepare("ALTER TABLE sessions ADD COLUMN act_as TEXT"));
       if (add.length) await env.DB.batch(add);
     }).catch((e) => { schemaReady = null; throw e; });
   }
@@ -142,10 +147,19 @@ function ensureSchema(env) {
 async function currentUser(req, env) {
   const sid = parseCookies(req).sid;
   if (!sid) return null;
+  const tokenHash = await sha256(sid);
   const row = await env.DB.prepare(
-    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.disabled = 0"
-  ).bind(await sha256(sid), now()).first();
-  return row || null;
+    "SELECT u.*, s.act_as AS act_as FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.disabled = 0"
+  ).bind(tokenHash, now()).first();
+  if (!row) return null;
+  // Admins can choose to use the site as a student or as a lecturer (per sign-in).
+  // The chosen mode is the role everything else checks, so Lecturer mode is truly view-only.
+  row.tokenHash = tokenHash;
+  row.realRole = row.role || "student";
+  row.isAdmin = cfg(env).admins.includes(row.email);
+  row.canSwitch = row.isAdmin && row.realRole === "student";
+  row.role = row.canSwitch && (row.act_as === "lecturer" || row.act_as === "student") ? row.act_as : row.realRole;
+  return row;
 }
 function slugify(s) {
   return String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -321,7 +335,7 @@ async function portfolioPage(req, env, url, slug) {
   }
   const user = await currentUser(req, env);
   if (user) {
-    me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", admin: cfg(env).admins.includes(user.email), listed: !!user.listed };
+    me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", canSwitch: !!user.canSwitch, admin: !!user.isAdmin, listed: !!user.listed };
     owner = !isLecturer(user) && user.slug === slug;
   }
   const boot = JSON.stringify({ slug, owner, me, demo: slug === "demo", loginUrl: `/auth/login?next=${encodeURIComponent(`/p/${slug}/`)}` }).replace(/</g, "\\u003c");
@@ -513,13 +527,22 @@ export default {
         if (path === "/api/me") {
           if (!user) return json({ signedIn: false });
           const role = user.role || "student";
-          return json({ signedIn: true, name: user.name, email: user.email, role, slug: role === "student" ? user.slug : null, batch: batchOf(user.matric), listed: !!user.listed, admin: cfg(env).admins.includes(user.email) });
+          return json({ signedIn: true, name: user.name, email: user.email, role, realRole: user.realRole, canSwitch: !!user.canSwitch,
+            slug: user.realRole === "student" ? user.slug : null, batch: batchOf(user.matric), listed: !!user.listed, admin: !!user.isAdmin });
         }
         if (method !== "GET" && (!sameOrigin(req) || req.headers.get("x-ed242") !== "1")) return json({ error: "forbidden" }, 403);
         if (!user) return json({ error: "signed_out", message: "Please sign in again." }, 401);
         if (path === "/api/lecturer/students" && method === "GET") {
           if (!canViewStudents(user, env)) return json({ error: "forbidden", message: "This list is for lecturers." }, 403);
           return apiLecturerStudents(env);
+        }
+        if (path === "/api/mode" && method === "POST") {
+          if (!user.canSwitch) return json({ error: "forbidden", message: "Only admins with a student account can switch modes." }, 403);
+          let body = {};
+          try { body = await req.json(); } catch (_) {}
+          if (body.mode !== "student" && body.mode !== "lecturer") return json({ error: "bad_mode" }, 400);
+          await env.DB.prepare("UPDATE sessions SET act_as = ? WHERE token_hash = ?").bind(body.mode, user.tokenHash).run();
+          return json({ ok: true, mode: body.mode, home: body.mode === "lecturer" ? "/lecturer" : `/p/${user.slug}/?edit#/home` });
         }
         // Everything below changes data: students only. Lecturer accounts are view-only.
         if (method !== "GET" && isLecturer(user)) return json({ error: "read_only", message: "Lecturer accounts are view-only." }, 403);

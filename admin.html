@@ -38,10 +38,13 @@
     .tag.no { background: #F1F1F4; color: var(--soft); }
     .stale { color: #B42318; }
     .msg { background: #fff; border-radius: 16px; padding: 28px; text-align: center; }
+    [hidden] { display: none !important; }
+    #modewrap { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+    #modewrap .btn[aria-pressed="true"] { background: var(--purple); color: #fff; }
   </style>
 </head>
 <body>
-  <header><div class="wrap"><a class="home" href="/">ED242 e-Portfolios</a><a href="/">Home</a></div></header>
+  <header><div class="wrap"><a class="home" href="/">ED242 e-Portfolios</a><span id="modewrap" hidden>Mode: <button class="btn" type="button" data-mode="student">Student</button> <button class="btn" type="button" data-mode="lecturer">Lecturer</button></span><a href="/lecturer">Student list</a><a href="/">Home</a></div></header>
   <main class="wrap" id="main">
     <h1>Accounts</h1>
     <p class="lead">Everyone who has signed in, students and lecturers. Only emails in <code>ADMIN_EMAILS</code> can see this page. Lecturers browse students at <a href="/lecturer">/lecturer</a>.</p>
@@ -113,6 +116,20 @@
         a.download = "ed242-portfolios.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       });
     }
+    function switchMode(mode, btn) {
+      if (btn) btn.disabled = true;
+      fetch("/api/mode", { method: "POST", credentials: "same-origin", headers: { "x-ed242": "1", "content-type": "application/json" }, body: JSON.stringify({ mode }) })
+        .then((r) => r.json()).then((j) => { if (!j.home) throw new Error(); const go = (href) => { const u = new URL(href, location.href); if (u.pathname + u.search === location.pathname + location.search) { location.hash = u.hash; location.reload(); } else location.href = href; }; go(j.home); })
+        .catch(() => { if (btn) btn.disabled = false; alert("Couldn't switch modes. Please try again."); });
+    }
+    fetch("/api/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
+      if (!me.canSwitch) return;
+      const w = document.getElementById("modewrap"); w.hidden = false;
+      w.querySelectorAll("button[data-mode]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.mode === me.role));
+        b.addEventListener("click", () => { if (b.dataset.mode !== me.role) switchMode(b.dataset.mode, b); });
+      });
+    }).catch(() => {});
     fetch("/api/admin/users", { credentials: "same-origin" }).then(async (r) => {
       const body = await r.json().catch(() => ({}));
       if (r.status === 401) { out.innerHTML = `<p class="msg">Please <a href="/auth/login?next=%2Fadmin">sign in</a> first.</p>`; return; }

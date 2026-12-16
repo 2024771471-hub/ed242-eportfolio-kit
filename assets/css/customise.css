@@ -127,3 +127,6 @@ body.editing .main-nav .nav-customise { display: block; }
 .theme-showcase .site-header .header-inner .btn.platform-auth,
 .theme-showcase .site-header .header-inner .btn.platform-auth:hover { background: var(--sc-gold, #E0B85A); border-color: var(--sc-gold, #E0B85A); color: #14110C; }
 @media (max-width: 860px) { .platform-auth { padding: 4px 10px; font-size: .78rem; } }
+
+/* Admin mode switch in the portfolio header */
+.site-header .header-inner .btn.platform-mode { margin-left: 6px; white-space: nowrap; }
