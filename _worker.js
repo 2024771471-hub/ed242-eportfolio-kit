@@ -143,6 +143,7 @@ function ensureSchema(env) {
       if (!have.has("role")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'"));
       if (!have.has("matric")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN matric TEXT"));
       if (!have.has("google_picture")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN google_picture TEXT"));
+      if (!have.has("prefs")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN prefs TEXT"));
       const ses = await env.DB.prepare("PRAGMA table_info(sessions)").all();
       if (!ses.results.some((r) => r.name === "act_as")) add.push(env.DB.prepare("ALTER TABLE sessions ADD COLUMN act_as TEXT"));
       if (add.length) await env.DB.batch(add);
@@ -218,6 +219,29 @@ function googlePicture(pic, url, env) {
   if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[^\s"'<>\\]+$/i.test(pic)) return pic.replace(/=s\d+(-[a-z0-9-]+)?$/i, "=s256-c");
   if (isLocal(url) && env.DEV_GOOGLE_TOKEN_URL && /^http:\/\/127\.0\.0\.1:\d+\/[\w./-]+$/.test(pic)) return pic; // local testing only
   return null;
+}
+
+/** Viewing preferences kept per account (e.g. a lecturer's theme picks). Theme ids are checked loosely so
+ *  themes added later need no server change; the page ignores ids it doesn't know. */
+const PREF_KEYS = { viewTheme: /^[a-z0-9-]{0,30}$/, listTheme: /^[a-z0-9-]{0,30}$/ };
+function prefsOf(user) {
+  let p = {};
+  try { p = JSON.parse((user && user.prefs) || "{}") || {}; } catch (_) {}
+  const out = {};
+  for (const k of Object.keys(PREF_KEYS)) out[k] = typeof p[k] === "string" && PREF_KEYS[k].test(p[k]) ? p[k] : "";
+  return out;
+}
+async function apiPrefs(req, env, user) {
+  let body = {};
+  try { body = await req.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const prefs = prefsOf(user);
+  for (const [k, re] of Object.entries(PREF_KEYS)) {
+    if (!(k in body)) continue;
+    if (typeof body[k] !== "string" || !re.test(body[k])) return json({ error: "bad_value", message: "That choice isn't valid." }, 400);
+    prefs[k] = body[k];
+  }
+  await env.DB.prepare("UPDATE users SET prefs = ? WHERE id = ?").bind(JSON.stringify(prefs), user.id).run();
+  return json({ ok: true, prefs });
 }
 
 async function starterContent(env, origin, name, email) {
@@ -371,7 +395,7 @@ async function portfolioPage(req, env, url, slug) {
   }
   const user = await currentUser(req, env);
   if (user) {
-    me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", canSwitch: !!user.canSwitch, admin: !!user.isAdmin, listed: !!user.listed };
+    me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", canSwitch: !!user.canSwitch, admin: !!user.isAdmin, listed: !!user.listed, viewTheme: prefsOf(user).viewTheme };
     owner = !isLecturer(user) && user.slug === slug;
     needsSemester = owner && !user.semester_confirmed;
   }
@@ -596,7 +620,7 @@ export default {
           if (!user) return json({ signedIn: false });
           const role = user.role || "student";
           return json({ signedIn: true, name: user.name, email: user.email, role, realRole: user.realRole, canSwitch: !!user.canSwitch,
-            slug: user.realRole === "student" ? user.slug : null, batch: batchOf(user.matric), listed: !!user.listed, admin: !!user.isAdmin });
+            slug: user.realRole === "student" ? user.slug : null, batch: batchOf(user.matric), listed: !!user.listed, admin: !!user.isAdmin, prefs: prefsOf(user) });
         }
         if (method !== "GET" && (!sameOrigin(req) || req.headers.get("x-ed242") !== "1")) return json({ error: "forbidden" }, 403);
         if (!user) return json({ error: "signed_out", message: "Please sign in again." }, 401);
@@ -612,6 +636,8 @@ export default {
           await env.DB.prepare("UPDATE sessions SET act_as = ? WHERE token_hash = ?").bind(body.mode, user.tokenHash).run();
           return json({ ok: true, mode: body.mode, home: body.mode === "lecturer" ? "/lecturer" : `/p/${user.slug}/?edit#/home` });
         }
+        // Viewing preferences only (never anyone's portfolio), so lecturers may save them too
+        if (path === "/api/prefs" && method === "POST") return apiPrefs(req, env, user);
         // Everything below changes data: students only. Lecturer accounts are view-only.
         if (method !== "GET" && isLecturer(user)) return json({ error: "read_only", message: "Lecturer accounts are view-only." }, 403);
         if (path === "/api/portfolio" && method === "PUT") return apiSave(req, env, user);

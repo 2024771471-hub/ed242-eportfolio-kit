@@ -17,7 +17,8 @@
   const INK = "#121019";
   const PAPER = "#ECEAE6";
 
-  SC.active = () => !!(K.store.data && K.store.data.settings && K.store.data.settings.theme === "showcase");
+  // The theme actually shown (a lecturer may be viewing in another theme than the student saved)
+  SC.active = () => (K.theme && K.theme.current ? K.theme.current.theme === "showcase" : !!(K.store.data && K.store.data.settings && K.store.data.settings.theme === "showcase"));
 
   /* ---------- Torn-ink edge (SVG), drawn from a seed so it stays the same ---------- */
   function rng(seed) {

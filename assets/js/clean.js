@@ -9,7 +9,7 @@
   const K = window.ED242;
   const { esc, icon, safeUrl, fmtDate } = K;
   const CL = (K.clean = {});
-  CL.active = () => !!(K.store.data && K.store.data.settings && K.store.data.settings.theme === "clean");
+  CL.active = () => (K.theme && K.theme.current ? K.theme.current.theme === "clean" : !!(K.store.data && K.store.data.settings && K.store.data.settings.theme === "clean"));
   const motion = () => (K.theme ? K.theme.motion() : "full");
   const src = (s) => esc(safeUrl(s, { image: true }));
   const img = (s, alt = "", extra = "") => (safeUrl(s, { image: true }) ? `<img src="${src(s)}" alt="${esc(alt)}" loading="lazy" decoding="async" ${extra}>` : "");

@@ -9,7 +9,8 @@
   const T = (K.theme = {});
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  T.THEMES = [
+  // The theme list lives in themes.js (shared with the lecturer pages); this copy is only a fallback
+  T.THEMES = window.ED242_THEMES ? window.ED242_THEMES.map(({ id, name, desc }) => ({ id, name, desc })) : [
     { id: "minimal", name: "Gallery Minimal", desc: "Warm off-white canvas, serif titles and a different subtle hover feel on each page. Calm and fast, even on older phones." },
     { id: "showcase", name: "Ink Showcase", desc: "Dark ink and paper, torn-edge page transitions, full-screen sections, an artwork spotlight and a cover that follows the mouse." },
     { id: "clean", name: "Clean Studio", desc: "Bright product-page look: rounded cards, swipeable rows, an autoplay gallery with a pause button, and smooth fade-ins as you scroll." },
@@ -96,7 +97,10 @@
 
   /** Apply everything to the page. Called before every render. */
   T.apply = (settings) => {
-    const r = T.resolve(settings || (K.store.data && K.store.data.settings) || {});
+    // A lecturer can view every portfolio in a theme they pick (K.viewTheme, set by platform.js).
+    // It only changes what they see; the student's saved settings are untouched.
+    const viewer = !settings && K.viewTheme && T.DEFAULTS[K.viewTheme] ? { theme: K.viewTheme } : null;
+    const r = T.resolve(viewer || settings || (K.store.data && K.store.data.settings) || {});
     const b = document.body;
     T.THEMES.forEach((t) => b.classList.toggle("theme-" + t.id, r.theme === t.id));
     b.dataset.theme = r.theme;

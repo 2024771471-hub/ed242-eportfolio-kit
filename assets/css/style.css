@@ -114,7 +114,7 @@ p { margin: 0 0 1em; }
 .brand:hover { color: var(--ink); }
 .brand-name { font-family: var(--serif); font-size: 1.2rem; overflow-wrap: break-word; text-wrap: balance; }
 .brand-sub { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-wrap: balance; }
-.main-nav, .header-inner > .btn, .header-inner > button { flex: none; } /* only the name gives way */
+.main-nav, .header-inner > :not(.brand) { flex: none; } /* only the name gives way */
 .main-nav ul { width: max-content; }
 .site-header.is-stacked .header-inner { flex-wrap: wrap; }
 .site-header.is-stacked .brand { flex: 1 1 0; }

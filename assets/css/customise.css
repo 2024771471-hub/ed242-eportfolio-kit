@@ -130,3 +130,19 @@ body.editing .main-nav .nav-customise { display: block; }
 
 /* Admin mode switch in the portfolio header */
 .site-header .header-inner .btn.platform-mode { margin-left: 6px; white-space: nowrap; }
+/* Lecturers: "View portfolios in" theme picker */
+.platform-view { position: relative; display: inline-flex; align-items: center; margin-left: 6px; }
+.platform-view select.btn { -webkit-appearance: none; appearance: none; padding: 0 30px 0 34px; text-align: left; cursor: pointer; white-space: nowrap; font-weight: 500; }
+.platform-view svg { position: absolute; pointer-events: none; color: currentColor; z-index: 3; } /* above the hover lift (z-index 2) */
+.platform-view select.btn.is-parallax { transform: none !important; }
+.platform-view .pv-ico { left: 11px; width: 17px; height: 17px; }
+.platform-view .pv-caret { right: 10px; width: 14px; height: 14px; opacity: .7; }
+.theme-showcase .platform-view { color: var(--sc-on-dark); }
+.platform-view select option { background: #FFFFFF; color: #1D1D1F; }
+.theme-showcase .platform-view select option { background: #1A1624; color: #F3EFE6; }
+/* Phones: just the palette icon; tapping it opens the same list */
+@media (max-width: 640px) {
+  .platform-view select.btn, .platform-view select.btn:hover, .platform-view select.btn:focus { width: 44px; padding: 0; color: transparent !important; }
+  .platform-view .pv-caret { display: none; }
+  .platform-view .pv-ico { left: 50%; transform: translateX(-50%); width: 19px; height: 19px; }
+}

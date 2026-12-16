@@ -36,7 +36,10 @@ body.theme-showcase {
 .theme-showcase .main-nav a[aria-current="page"] { color: var(--sc-gold); }
 .theme-showcase .site-header .btn { background: #2A2535; color: var(--sc-on-dark); border-color: rgb(255 255 255 / .22); transition-property: transform, box-shadow; }
 .theme-showcase .site-header .btn:hover { border-color: var(--sc-gold); color: var(--sc-gold); }
-.theme-showcase .edit-toggle[aria-pressed="true"] { background: var(--sc-gold); color: var(--sc-ink); border-color: var(--sc-gold); }
+.theme-showcase .site-header .edit-toggle[aria-pressed="true"] { background: var(--sc-gold); color: var(--sc-ink); border-color: var(--sc-gold); }
+/* Done (gold) button: hover lightens the gold and keeps the dark text, so the label never disappears */
+.theme-showcase .site-header .edit-toggle[aria-pressed="true"]:hover,
+.theme-showcase .site-header .edit-toggle[aria-pressed="true"]:focus-visible { background: #EDCB78; border-color: #EDCB78; color: var(--sc-ink); }
 
 /* ---------- Gold & ghost buttons ---------- */
 .sc-gold {

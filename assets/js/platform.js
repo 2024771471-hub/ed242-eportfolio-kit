@@ -42,15 +42,38 @@
   const editBtn = document.getElementById("edit-toggle");
   const lecturer = !!(P.me && P.me.role === "lecturer");
   K.platformLecturer = lecturer;
+  // Lecturers can view portfolios in a theme of their choice ("" = each student's own theme)
+  const THEMES = window.ED242_THEMES || [];
+  K.viewTheme = lecturer && !P.owner && THEMES.some((t) => t.id === P.me.viewTheme) ? P.me.viewTheme : "";
   if (inner && editBtn) {
     let html = "";
     if (!P.me) html = `<a class="btn btn-sm platform-auth" href="${esc(P.loginUrl)}">${P.demo ? "Get my portfolio" : "Sign in"}</a>`;
-    else if (lecturer) html = `<a class="btn btn-sm platform-auth" href="/lecturer">Student list</a>`;
+    else if (lecturer) {
+      html = `<a class="btn btn-sm platform-auth" href="/lecturer">Student list</a>`;
+      if (!P.owner && THEMES.length) html += `<label class="platform-view" title="View students' portfolios in a theme you choose. Their own theme isn't changed.">
+          <svg class="pv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/></svg>
+          <span class="sr-only">View portfolios in</span>
+          <select class="btn btn-sm" id="platform-view-theme">
+            <option value="">Student's choice</option>
+            ${THEMES.map((t) => `<option value="${esc(t.id)}"${t.id === K.viewTheme ? " selected" : ""}>${esc(t.name)}</option>`).join("")}
+          </select>
+          <svg class="pv-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </label>`;
+    }
     else if (!P.owner) html = `<a class="btn btn-sm platform-auth" href="/p/${esc(P.me.slug)}/?edit#/home">My portfolio</a>`;
     // Admins can flip between their student account and the lecturer view
     if (P.me && P.me.canSwitch) html += `<button class="btn btn-sm platform-mode" type="button" data-mode="${lecturer ? "student" : "lecturer"}">${lecturer ? "Student mode" : "Lecturer mode"}</button>`;
     if (html) editBtn.insertAdjacentHTML("beforebegin", html);
   }
+  const viewSel = document.getElementById("platform-view-theme");
+  if (viewSel) viewSel.addEventListener("change", () => {
+    const v = viewSel.value, t = THEMES.find((x) => x.id === v);
+    K.viewTheme = v;
+    if (K.render) K.render({ keepScroll: true });
+    K.toast(t ? `Viewing portfolios in ${t.name}. Students' own themes aren't changed.` : "Showing each student's own theme.", "ok");
+    api("/api/prefs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ viewTheme: v }) })
+      .catch((e) => K.toast(e.message || "Couldn't save your theme choice.", "error"));
+  });
   const modeBtn = document.querySelector(".platform-mode");
   if (modeBtn) modeBtn.addEventListener("click", () => {
     modeBtn.disabled = true;
