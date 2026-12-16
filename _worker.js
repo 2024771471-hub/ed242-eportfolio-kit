@@ -58,10 +58,10 @@ function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function page(title, bodyHtml, status = 200) {
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escHtml(title)}</title>
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
 <style>body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F5F5F7;color:#1D1D1F;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}
 main{max-width:520px;background:#fff;border-radius:20px;padding:36px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}h1{font-size:1.6rem;margin:0 0 .5em}a.btn{display:inline-block;margin-top:12px;background:#4C2A85;color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px}p{color:#424245}</style></head>
-<body><main>${bodyHtml}</main></body></html>`;
+<body><main><img src="/assets/brand/logo-full-colour.svg" alt="ED242 e-Portfolio" width="48" height="48" style="display:block;margin:0 0 16px">${bodyHtml}</main></body></html>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 function parseCookies(req) {
@@ -145,6 +145,23 @@ function ensureSchema(env) {
       const ses = await env.DB.prepare("PRAGMA table_info(sessions)").all();
       if (!ses.results.some((r) => r.name === "act_as")) add.push(env.DB.prepare("ALTER TABLE sessions ADD COLUMN act_as TEXT"));
       if (add.length) await env.DB.batch(add);
+      // Semester check-in (Dec 2026). The first time this column is added:
+      //  - every student who had signed up by then is counted as confirmed (no pop-up for them)
+      //  - the starter default left everyone on Semester 1; that class is really in Semester 6
+      if (!have.has("semester_confirmed")) {
+        let added = true;
+        try { await env.DB.prepare("ALTER TABLE users ADD COLUMN semester_confirmed INTEGER NOT NULL DEFAULT 0").run(); }
+        catch (e) { if (/duplicate column/i.test(String(e && e.message))) added = false; else throw e; }
+        if (added) {
+          await env.DB.batch([
+            env.DB.prepare(`UPDATE portfolios SET content = json_set(content, '$.profile.currentSemester',
+                 CASE json_type(content, '$.profile.currentSemester') WHEN 'text' THEN '6' ELSE 6 END)
+               WHERE json_valid(content) AND CAST(json_extract(content, '$.profile.currentSemester') AS INTEGER) = 1
+                 AND user_id IN (SELECT id FROM users WHERE role = 'student')`),
+            env.DB.prepare("UPDATE users SET semester_confirmed = 1 WHERE role = 'student'"),
+          ]);
+        }
+      }
     }).catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;
@@ -198,7 +215,8 @@ async function starterContent(env, origin, name, email) {
   let data = {};
   try { data = await (await assetFetch(env, origin, "/starter.json")).json(); } catch (_) {}
   data.settings = Object.assign({ theme: "clean" }, data.settings, { siteTitle: `${name} · ED242 e-Portfolio` });
-  data.profile = Object.assign({}, data.profile, { name, email });
+  // Semester stays blank until the student picks it in the first-sign-in check-in
+  data.profile = Object.assign({}, data.profile, { name, email, currentSemester: "" });
   return JSON.stringify(data);
 }
 
@@ -294,7 +312,9 @@ async function authCallback(req, env, url) {
     const ups = [env.DB.prepare("UPDATE users SET role = ?, matric = ? WHERE id = ?").bind(who.role, who.matric, user.id)];
     if (who.role === "student") {
       const has = await env.DB.prepare("SELECT 1 FROM portfolios WHERE user_id = ?").bind(user.id).first();
-      if (!has) ups.push(env.DB.prepare("INSERT INTO portfolios (user_id, content, updated_at) VALUES (?, ?, ?)").bind(user.id, await starterContent(env, url.origin, user.name || name, email), t));
+      if (!has) ups.push(
+        env.DB.prepare("INSERT INTO portfolios (user_id, content, updated_at) VALUES (?, ?, ?)").bind(user.id, await starterContent(env, url.origin, user.name || name, email), t),
+        env.DB.prepare("UPDATE users SET semester_confirmed = 0 WHERE id = ?").bind(user.id));
       if (STAFF_SLUG.test(user.slug)) {
         user.slug = await uniqueSlug(env, user.name || name, email);
         ups.push(env.DB.prepare("UPDATE users SET slug = ? WHERE id = ?").bind(user.slug, user.id));
@@ -333,7 +353,7 @@ async function authLogout(req, env, url) {
 
 /* ---------------- portfolio pages ---------------- */
 async function portfolioPage(req, env, url, slug) {
-  let owner = false, me = null;
+  let owner = false, me = null, needsSemester = false;
   if (slug !== "demo") {
     const exists = await env.DB.prepare("SELECT slug FROM users WHERE slug = ? AND disabled = 0 AND role = 'student'").bind(slug).first();
     if (!exists) return page("Portfolio not found", `<h1>No portfolio here</h1><p>There's no ED242 e-Portfolio at <strong>/p/${escHtml(slug)}/</strong>. The address may have changed.</p><a class="btn" href="/">Browse the class directory</a>`, 404);
@@ -342,8 +362,9 @@ async function portfolioPage(req, env, url, slug) {
   if (user) {
     me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", canSwitch: !!user.canSwitch, admin: !!user.isAdmin, listed: !!user.listed };
     owner = !isLecturer(user) && user.slug === slug;
+    needsSemester = owner && !user.semester_confirmed;
   }
-  const boot = JSON.stringify({ slug, owner, me, demo: slug === "demo", loginUrl: `/auth/login?next=${encodeURIComponent(`/p/${slug}/`)}` }).replace(/</g, "\\u003c");
+  const boot = JSON.stringify({ slug, owner, me, needsSemester, demo: slug === "demo", loginUrl: `/auth/login?next=${encodeURIComponent(`/p/${slug}/`)}` }).replace(/</g, "\\u003c");
   const base = await assetFetch(env, url.origin, "/");
   const res = new HTMLRewriter()
     .on("head", { element(el) { el.prepend(`<script>window.ED242_PLATFORM=${boot};</script>`, { html: true }); } })
@@ -384,6 +405,26 @@ async function apiSave(req, env, user) {
     env.DB.prepare("UPDATE users SET updated_at = ? WHERE id = ?").bind(t, user.id),
   ]);
   return json({ ok: true, updatedAt: t });
+}
+
+/** The first-sign-in semester check-in: sets profile.currentSemester and marks it confirmed. */
+async function apiSemester(req, env, user) {
+  let body = {};
+  try { body = await req.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const n = Number(body.semester);
+  if (!Number.isInteger(n) || n < 1 || n > 8) return json({ error: "bad_semester", message: "Pick a semester from 1 to 8." }, 400);
+  const row = await env.DB.prepare("SELECT content FROM portfolios WHERE user_id = ?").bind(user.id).first();
+  if (!row) return json({ error: "no_portfolio" }, 404);
+  let data;
+  try { data = JSON.parse(row.content); } catch (_) { return json({ error: "bad_json" }, 500); }
+  data.profile = data.profile && typeof data.profile === "object" ? data.profile : {};
+  data.profile.currentSemester = String(n);
+  const t = now();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE portfolios SET content = ?, updated_at = ? WHERE user_id = ?").bind(JSON.stringify(data), t, user.id),
+    env.DB.prepare("UPDATE users SET semester_confirmed = 1, updated_at = ? WHERE id = ?").bind(t, user.id),
+  ]);
+  return json({ ok: true, semester: n });
 }
 
 async function apiAccount(req, env, user) {
@@ -563,6 +604,7 @@ export default {
         // Everything below changes data: students only. Lecturer accounts are view-only.
         if (method !== "GET" && isLecturer(user)) return json({ error: "read_only", message: "Lecturer accounts are view-only." }, 403);
         if (path === "/api/portfolio" && method === "PUT") return apiSave(req, env, user);
+        if (path === "/api/semester" && method === "POST") return apiSemester(req, env, user);
         if (path === "/api/account" && method === "PATCH") return apiAccount(req, env, user);
         if (path === "/api/upload" && method === "POST") return apiUpload(req, env, user);
         if (path === "/api/admin/users" && method === "GET") {

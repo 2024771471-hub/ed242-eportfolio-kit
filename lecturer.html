@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex">
   <title>Student list · ED242 e-Portfolios</title>
   <meta name="theme-color" content="#4C2A85">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234C2A85'/%3E%3Cpath d='M9 23V9h10M9 16h8M9 23h12' stroke='%23B8860B' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <style>
     @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
     @font-face { font-family: "Fraunces"; src: url("/assets/fonts/fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -21,7 +23,9 @@
     header.top { position: sticky; top: 0; z-index: 10; background: rgb(250 250 252 / .88); backdrop-filter: saturate(1.8) blur(18px); border-bottom: 1px solid rgb(0 0 0 / .06); }
     header.top .wrap { display: flex; align-items: center; gap: 14px; min-height: 56px; flex-wrap: wrap; }
     .brand { font-weight: 650; letter-spacing: -.01em; text-decoration: none; color: var(--ink); margin-right: auto; }
-    .brand span { color: var(--gold-ink); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; }
+    .brand .brand-mark { width: 30px; height: 30px; flex: none; }
+    .brand .bt span { color: var(--gold-ink); }
     .who { font-size: .85rem; color: var(--muted); }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: 999px; border: 1px solid transparent; font-family: inherit; font-size: .88rem; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; background: var(--gray2); color: var(--ink); }
     .btn:hover { background: #DCDCE3; }
@@ -81,7 +85,7 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="/">ED242 <span>e-Portfolios</span></a>
+      <a class="brand" href="/"><img class="brand-mark" src="/assets/brand/logo-full-colour.svg" alt="" width="30" height="30"><span class="bt">ED242 <span>e-Portfolios</span></span></a>
       <span class="who" id="who"></span>
       <a class="btn" id="admin-link" href="/admin" hidden>Admin</a>
       <button class="btn" type="button" id="to-student" hidden>Switch to student mode</button>

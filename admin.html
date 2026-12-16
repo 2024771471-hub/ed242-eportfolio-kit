@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Admin · ED242 e-Portfolios</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <style>
     @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
     :root { --ink: #1D1D1F; --soft: #424245; --muted: #6E6E73; --gray: #F5F5F7; --line: #E3E3E8; --purple: #4C2A85; --gold-ink: #7A5A06; }
@@ -44,7 +47,7 @@
   </style>
 </head>
 <body>
-  <header><div class="wrap"><a class="home" href="/">ED242 e-Portfolios</a><span id="modewrap" hidden>Mode: <button class="btn" type="button" data-mode="student">Student</button> <button class="btn" type="button" data-mode="lecturer">Lecturer</button></span><a href="/lecturer">Student list</a><a href="/">Home</a></div></header>
+  <header><div class="wrap"><a class="home" href="/"><img src="/assets/brand/logo-full-colour.svg" alt="" width="26" height="26" style="vertical-align:-7px;margin-right:8px">ED242 e-Portfolios</a><span id="modewrap" hidden>Mode: <button class="btn" type="button" data-mode="student">Student</button> <button class="btn" type="button" data-mode="lecturer">Lecturer</button></span><a href="/lecturer">Student list</a><a href="/">Home</a></div></header>
   <main class="wrap" id="main">
     <h1>Accounts</h1>
     <p class="lead">Everyone who has signed in, students and lecturers. Only emails in <code>ADMIN_EMAILS</code> can see this page. Lecturers browse students at <a href="/lecturer">/lecturer</a>.</p>
