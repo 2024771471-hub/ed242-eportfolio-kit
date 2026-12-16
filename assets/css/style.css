@@ -60,7 +60,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-live, var(--header-h)) + 16px); }
 body {
   margin: 0; background: var(--canvas); color: var(--ink);
   font: 400 1rem/1.65 var(--sans);
@@ -103,14 +103,23 @@ p { margin: 0 0 1em; }
   background: rgb(248 248 246 / .92); backdrop-filter: saturate(1.2) blur(10px);
   border-bottom: 1px solid var(--line);
 }
+/* The header grows with the name: the full name always shows, wrapping onto more lines when needed.
+   When the name would get too narrow, app.js adds .is-stacked: on computers the menu moves to its own
+   row under the name and buttons; on phones the name takes the whole top row. */
 .header-inner {
-  max-width: var(--max); margin: 0 auto; height: var(--header-h);
-  padding: 0 24px; display: flex; align-items: center; gap: 24px;
+  max-width: var(--max); margin: 0 auto; min-height: var(--header-h);
+  padding: 8px 24px; display: flex; align-items: center; column-gap: 24px; row-gap: 4px;
 }
-.brand { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); line-height: 1.15; margin-right: auto; min-width: 0; }
+.brand { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--ink); line-height: 1.15; flex: 1 1 auto; min-width: 0; padding: 4px 0; }
 .brand:hover { color: var(--ink); }
-.brand-name { font-family: var(--serif); font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brand-sub { white-space: nowrap; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.brand-name { font-family: var(--serif); font-size: 1.2rem; overflow-wrap: break-word; text-wrap: balance; }
+.brand-sub { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-wrap: balance; }
+.main-nav, .header-inner > .btn, .header-inner > button { flex: none; } /* only the name gives way */
+.main-nav ul { width: max-content; }
+.site-header.is-stacked .header-inner { flex-wrap: wrap; }
+.site-header.is-stacked .brand { flex: 1 1 0; }
+.site-header.is-stacked .header-inner > :not(.brand):not(.main-nav) { order: 1; }
+.site-header.is-stacked .main-nav { order: 2; flex: 0 0 100%; margin: 0 0 2px -12px; }
 .main-nav ul { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
 .main-nav a {
   display: block; padding: 8px 12px; font-size: .9rem; text-decoration: none;
@@ -354,7 +363,7 @@ main { min-height: 70vh; }
 
 /* ---------- Guide ---------- */
 .guide-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; align-items: start; }
-.guide-toc { position: sticky; top: calc(var(--header-h) + 24px); }
+.guide-toc { position: sticky; top: calc(var(--header-live, var(--header-h)) + 24px); }
 .guide-toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--line); }
 .guide-toc a { display: block; padding: 6px 0 6px 16px; margin-left: -1px; border-left: 2px solid transparent; text-decoration: none; color: var(--ink-soft); font-size: .9rem; line-height: 1.35; }
 .guide-toc a:hover { color: var(--purple); border-left-color: var(--line-strong); }
@@ -443,7 +452,7 @@ body.modal-open { overflow: hidden; }
 .editor-bar .btn-primary { background: var(--gold); border-color: var(--gold); color: #1F1C24; }
 .editor-bar .btn-primary:hover { background: #D4A21E; color: #1F1C24; }
 body.editing main { padding-bottom: 96px; }
-.toast-wrap { position: fixed; top: calc(var(--header-h) + 12px); right: 16px; z-index: 120; display: grid; gap: 8px; }
+.toast-wrap { position: fixed; top: calc(var(--header-live, var(--header-h)) + 12px); right: 16px; z-index: 120; display: grid; gap: 8px; }
 .toast {
   background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 6px; font-size: .9rem; max-width: 360px; box-shadow: var(--shadow);
   animation: toast-in .25s ease;
@@ -465,13 +474,18 @@ body.editing main { padding-bottom: 96px; }
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
   .main-nav a { padding: 8px 8px; font-size: .85rem; }
+  .site-header.is-stacked .main-nav { margin-left: -8px; }
   .brand-sub { display: none; }
 }
 @media (max-width: 1000px) {
   :root { --header-h: 60px; }
   .btn.nav-toggle { display: inline-flex; }
+  .main-nav ul { width: auto; }
+  .site-header.is-stacked .brand { flex-basis: 100%; }
+  .site-header.is-stacked .main-nav { margin: 0; }
+  .site-header.is-stacked .header-inner { justify-content: flex-end; }
   .main-nav {
-    position: fixed; top: var(--header-h); left: 0; right: 0; background: var(--canvas); border-bottom: 1px solid var(--line);
+    position: fixed; top: var(--header-live, var(--header-h)); left: 0; right: 0; max-height: calc(100dvh - var(--header-live, var(--header-h))); overflow-y: auto; background: var(--canvas); border-bottom: 1px solid var(--line);
     box-shadow: 0 12px 24px rgb(0 0 0 / .08); padding: 8px 16px 16px; display: none;
   }
   .main-nav.open { display: block; }
@@ -490,7 +504,8 @@ body.editing main { padding-bottom: 96px; }
   .kolb-legend { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
-  .header-inner { padding: 0 16px; gap: 8px; }
+  .header-inner { padding: 8px 16px; column-gap: 8px; }
+  .brand-name { font-size: 1.1rem; }
   .brand-sub { display: none; }
   .edit-toggle .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .edit-toggle { width: 42px; padding: 0; }

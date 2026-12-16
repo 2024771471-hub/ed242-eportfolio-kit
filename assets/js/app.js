@@ -242,6 +242,53 @@
     });
   }
 
+  // The header can be taller than usual (long names wrap). Keep --header-live at its real height so the
+  // space under it, the phone menu and notifications line up, and mark when the menu has its own row.
+  function watchHeader() {
+    const hdr = document.querySelector(".site-header");
+    if (!hdr) return;
+    const inner = hdr.querySelector(".header-inner"), brand = hdr.querySelector(".brand");
+    const name = hdr.querySelector(".brand-name"), sub = hdr.querySelector(".brand-sub");
+    const nav = hdr.querySelector(".main-nav"), ul = nav && nav.querySelector("ul");
+    if (!inner || !brand || !name) return;
+    const px = (v) => parseFloat(v) || 0;
+    const ctx = document.createElement("canvas").getContext("2d");
+    const textW = (el, text) => {
+      const cs = getComputedStyle(el);
+      if (cs.display === "none") return 0;
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const t = cs.textTransform === "uppercase" ? text.toUpperCase() : text;
+      return ctx.measureText(t).width + px(cs.letterSpacing) * t.length;
+    };
+    let last = "", queued = 0;
+    const measure = () => {
+      queued = 0;
+      // Room the name would get with everything on one row (doesn't depend on the current layout)
+      const cs = getComputedStyle(inner), rem = px(getComputedStyle(document.documentElement).fontSize) || 16;
+      const desktop = !!(nav && ul && getComputedStyle(nav).position === "static" && getComputedStyle(nav).display !== "none");
+      const others = [...inner.children].filter((el) => el !== brand && el !== nav && el.offsetWidth > 0);
+      let used = others.reduce((w, el) => { const s = getComputedStyle(el); return w + el.getBoundingClientRect().width + px(s.marginLeft) + px(s.marginRight); }, 0);
+      if (desktop) used += ul.getBoundingClientRect().width;
+      const room = inner.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - used - px(cs.columnGap) * (others.length + (desktop ? 1 : 0));
+      const text = name.textContent.trim();
+      const longestWord = Math.max(0, ...text.split(/\s+/).map((w) => textW(name, w)));
+      const natural = Math.max(textW(name, text), sub ? textW(sub, sub.textContent.trim()) : 0);
+      const want = Math.max(longestWord + 4, Math.min(natural, (desktop ? 14 : 9) * rem));
+      hdr.classList.toggle("is-stacked", room < want);
+      const h = Math.ceil(hdr.getBoundingClientRect().height) + "px";
+      if (h !== last) { last = h; document.documentElement.style.setProperty("--header-live", h); }
+    };
+    const soon = () => { if (!queued) queued = requestAnimationFrame(measure); };
+    if ("ResizeObserver" in window) { const ro = new ResizeObserver(soon); ro.observe(hdr); if (ul) ro.observe(ul); }
+    // name changes, buttons added by the platform, Edit/Done label, theme or edit mode switches
+    new MutationObserver(soon).observe(inner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class", "style"] });
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ["class", "data-font", "data-theme"] });
+    addEventListener("resize", soon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+    measure();
+  }
+  watchHeader();
+
   async function start() {
     const res = await K.store.init();
     K.editor.init(); // needed even on error so Import works
