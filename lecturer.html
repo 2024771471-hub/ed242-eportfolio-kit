@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Student list · ED242 e-Portfolios</title>
+  <meta name="theme-color" content="#4C2A85">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234C2A85'/%3E%3Cpath d='M9 23V9h10M9 16h8M9 23h12' stroke='%23B8860B' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Fraunces"; src: url("/assets/fonts/fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --ink: #1D1D1F; --soft: #424245; --muted: #6E6E73; --gray: #F5F5F7; --gray2: #E8E8ED; --line: #E3E3E8; --purple: #4C2A85; --purple-dark: #3A1F68; --tint: #EFEAF6; --gold: #B8860B; --gold-ink: #7A5A06; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 400 1rem/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--gray); -webkit-font-smoothing: antialiased; }
+    a { color: var(--purple); }
+    :focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 4px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: rgb(250 250 252 / .88); backdrop-filter: saturate(1.8) blur(18px); border-bottom: 1px solid rgb(0 0 0 / .06); }
+    header.top .wrap { display: flex; align-items: center; gap: 14px; min-height: 56px; flex-wrap: wrap; }
+    .brand { font-weight: 650; letter-spacing: -.01em; text-decoration: none; color: var(--ink); margin-right: auto; }
+    .brand span { color: var(--gold-ink); }
+    .who { font-size: .85rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: 999px; border: 1px solid transparent; font-family: inherit; font-size: .88rem; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; background: var(--gray2); color: var(--ink); }
+    .btn:hover { background: #DCDCE3; }
+    .btn-primary { background: var(--purple); color: #fff; }
+    .btn-primary:hover { background: var(--purple-dark); }
+    .btn-outline { background: #fff; border-color: var(--purple); color: var(--purple); }
+    .btn-outline:hover { background: var(--tint); }
+
+    .head { padding: 40px 0 8px; }
+    .eyebrow { font-size: .78rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-ink); margin: 0 0 6px; }
+    h1 { font: 650 clamp(2rem, 4.5vw, 3rem)/1.08 "Inter", system-ui, sans-serif; letter-spacing: -.03em; margin: 0 0 10px; }
+    .lead { color: var(--soft); margin: 0; max-width: 62ch; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+    .stat { background: #fff; border-radius: 16px; padding: 14px 18px; }
+    .stat b { display: block; font-size: 1.6rem; letter-spacing: -.02em; line-height: 1.2; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+
+    .controls { position: sticky; top: 56px; z-index: 5; background: var(--gray); padding: 14px 0 12px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab { min-height: 40px; padding: 7px 14px; border-radius: 999px; border: 1px solid #D2D2D7; background: #fff; font-family: inherit; font-size: .85rem; font-weight: 600; line-height: 1; color: var(--soft); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .tab:hover { border-color: var(--purple); color: var(--purple); }
+    .tab[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .tab .n { font-weight: 500; font-size: .75rem; padding: 1px 7px; border-radius: 999px; background: var(--gray2); color: var(--soft); }
+    .tab[aria-pressed="true"] .n { background: rgb(255 255 255 / .22); color: #fff; }
+    .tab.zero { opacity: .55; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 2px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+    select, input[type=search] { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid #D2D2D7; font-family: inherit; font-size: .92rem; background: #fff; color: var(--ink); }
+    input[type=search] { width: min(300px, 100%); }
+    .row .spacer { flex: 1; }
+    .count { color: var(--muted); font-size: .88rem; }
+
+    .group { margin: 30px 0 0; }
+    .group h2 { font-size: 1.25rem; letter-spacing: -.015em; margin: 0 0 14px; display: flex; align-items: baseline; gap: 10px; }
+    .group h2 small { font-size: .85rem; font-weight: 500; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; list-style: none; padding: 0; margin: 0; }
+    .card { display: flex; flex-direction: column; height: 100%; background: #fff; border-radius: 20px; overflow: hidden; text-decoration: none; color: var(--ink); transition: transform .35s cubic-bezier(.25,.1,.25,1), box-shadow .35s; }
+    .card:hover, .card:focus-visible { transform: translateY(-3px); box-shadow: 0 20px 40px -22px rgb(0 0 0 / .32); }
+    .cover { aspect-ratio: 16/10; background: linear-gradient(135deg, #EFEAF6, #F6EFDC); display: grid; place-items: center; overflow: hidden; position: relative; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .cover .ini { font: 400 2.4rem/1 "Fraunces", Georgia, serif; color: var(--purple); }
+    .cover .sem { position: absolute; top: 10px; left: 10px; font-size: .72rem; font-weight: 650; padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / .92); color: var(--purple); }
+    .card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .card h3 { margin: 0; font-size: 1.02rem; letter-spacing: -.01em; line-height: 1.3; }
+    .card .id { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .card .counts { font-size: .82rem; color: var(--soft); margin-top: 4px; }
+    .card .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 8px; font-size: .75rem; color: var(--muted); }
+    .tag { font-size: .7rem; padding: 2px 8px; border-radius: 999px; background: #F1F1F4; color: var(--soft); white-space: nowrap; }
+    .msg { background: #fff; border-radius: 20px; padding: 32px; text-align: center; color: var(--soft); margin-top: 28px; }
+    .msg h2 { margin: 0 0 8px; color: var(--ink); font-size: 1.3rem; }
+    .note { margin: 40px 0 0; padding: 16px 20px; border-radius: 16px; background: #fff; color: var(--soft); font-size: .88rem; }
+    footer { padding: 28px 0 40px; font-size: .8rem; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+    @media (max-width: 640px) { .controls { position: static; } .who { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">ED242 <span>e-Portfolios</span></a>
+      <span class="who" id="who"></span>
+      <a class="btn" id="admin-link" href="/admin" hidden>Admin</a>
+      <button class="btn" type="button" id="signout" hidden>Sign out</button>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="head">
+      <p class="eyebrow">Lecturer view · read-only</p>
+      <h1>Students' e-portfolios</h1>
+      <p class="lead">Every ED242 student who has signed in. Pick a semester or batch, then open a portfolio. You see it exactly as visitors do: nothing can be changed from your account.</p>
+    </div>
+    <div id="out"><p class="msg">Loading the student list…</p></div>
+    <p class="note"><strong>How students are sorted.</strong> <em>Batch</em> is the intake year in the student's matric number (2024123456 → Batch 2024). <em>Semester</em> is the one the student set in their own profile; “Not set yet” means they haven't chosen one.</p>
+  </main>
+  <footer><div class="wrap">ED242 e-Portfolios · Faculty of Education, UiTM Puncak Alam</div></footer>
+  <script>
+  (function () {
+    "use strict";
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const safeImg = (u) => (/^(\/media\/|https:\/\/)/.test(u || "") ? u : /^images\//.test(u || "") ? "/" + u : "");
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const ago = (t) => {
+      if (!t) return "never";
+      const d = Math.floor((Date.now() - t) / 86400e3);
+      if (d < 1) return "today"; if (d === 1) return "yesterday"; if (d < 30) return `${d} days ago`;
+      return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    };
+    const out = document.getElementById("out");
+    const params = new URLSearchParams(location.search);
+    const st = {
+      sem: params.get("sem") || "all",          // "all" | "1".."8" | "none"
+      batch: params.get("batch") || "all",
+      q: params.get("q") || "",
+      sort: params.get("sort") || "name",
+    };
+    let all = [];
+
+    function saveState() {
+      const p = new URLSearchParams();
+      if (st.sem !== "all") p.set("sem", st.sem);
+      if (st.batch !== "all") p.set("batch", st.batch);
+      if (st.q) p.set("q", st.q);
+      if (st.sort !== "name") p.set("sort", st.sort);
+      history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
+    }
+    const semKey = (s) => (s.semester ? String(s.semester) : "none");
+    const inBatch = (s) => st.batch === "all" || (st.batch === "none" ? !s.batch : s.batch === st.batch);
+    const matches = (s) => !st.q || `${s.name} ${s.matric} ${s.email}`.toLowerCase().includes(st.q.toLowerCase());
+    const sorters = {
+      name: (a, b) => a.name.localeCompare(b.name),
+      updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0),
+      matric: (a, b) => String(a.matric).localeCompare(String(b.matric)),
+    };
+
+    function card(s) {
+      const img = safeImg(s.cover) || safeImg(s.photo);
+      const ini = esc((s.name || "?").split(/\s+/).filter((w) => !/^(bin|binti|bt|a\/l|a\/p)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase());
+      return `<li><a class="card" href="/p/${esc(s.slug)}/" aria-label="Open ${esc(s.name)}'s portfolio">
+        <div class="cover">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ini" aria-hidden="true">${ini}</span>`}
+          <span class="sem">${s.semester ? "Semester " + esc(s.semester) : "Semester not set"}</span></div>
+        <div class="body">
+          <h3>${esc(s.name)}</h3>
+          <div class="id">${esc(s.matric || s.email)}${s.batch ? " · Batch " + esc(s.batch) : ""}</div>
+          <div class="counts">${plural(s.works, "artwork")} · ${plural(s.teaching, "teaching item")} · ${plural(s.reflections, "reflection")}</div>
+          <div class="foot"><span>Updated ${esc(ago(s.updatedAt))}</span>${s.listed ? "" : '<span class="tag" title="Hidden from the public class directory, still viewable by link">Not in directory</span>'}</div>
+        </div></a></li>`;
+    }
+
+    function draw() {
+      const batchPool = all.filter(inBatch).filter(matches);
+      const semCount = (k) => batchPool.filter((s) => semKey(s) === k).length;
+      const list = batchPool.filter((s) => st.sem === "all" || semKey(s) === st.sem).sort(sorters[st.sort] || sorters.name);
+      const batches = [...new Set(all.map((s) => s.batch).filter(Boolean))].sort().reverse();
+      const anyNoBatch = all.some((s) => !s.batch), anyNoSem = all.some((s) => !s.semester);
+      const recent = all.filter((s) => s.updatedAt > Date.now() - 14 * 86400e3).length;
+
+      const tab = (k, label, n) => `<button class="tab${n ? "" : " zero"}" type="button" data-sem="${k}" aria-pressed="${st.sem === k}">${label}<span class="n">${n}</span></button>`;
+      let tabs = tab("all", "All semesters", batchPool.length);
+      for (let i = 1; i <= 8; i++) tabs += tab(String(i), `Sem ${i}`, semCount(String(i)));
+      if (anyNoSem) tabs += tab("none", "Not set yet", semCount("none"));
+
+      let results;
+      if (!all.length) results = `<div class="msg"><h2>No students yet</h2><p>Students appear here after they sign in for the first time with their matric-number email.</p></div>`;
+      else if (!list.length) results = `<div class="msg"><h2>No students match</h2><p>Try another semester or batch, or clear the search.</p></div>`;
+      else if (st.sem === "all") {
+        const order = ["1", "2", "3", "4", "5", "6", "7", "8", "none"];
+        results = order.map((k) => {
+          const g = list.filter((s) => semKey(s) === k);
+          if (!g.length) return "";
+          return `<section class="group" aria-label="${k === "none" ? "Semester not set" : "Semester " + k}"><h2>${k === "none" ? "Semester not set yet" : "Semester " + k}<small>${plural(g.length, "student")}</small></h2><ul class="grid">${g.map(card).join("")}</ul></section>`;
+        }).join("");
+      } else results = `<section class="group"><ul class="grid">${list.map(card).join("")}</ul></section>`;
+
+      out.innerHTML = `
+        <div class="stats">
+          <div class="stat"><b>${all.length}</b><span>students signed in</span></div>
+          <div class="stat"><b>${batches.length}</b><span>${batches.length === 1 ? "batch" : "batches"}${batches.length ? " (" + esc(batches[batches.length - 1]) + (batches.length > 1 ? "–" + esc(batches[0]) : "") + ")" : ""}</span></div>
+          <div class="stat"><b>${recent}</b><span>updated in the last 14 days</span></div>
+        </div>
+        <div class="controls">
+          <div class="tabs" role="group" aria-label="Semester">${tabs}</div>
+          <div class="row">
+            <label class="field">Batch (intake year)
+              <select id="batch">
+                <option value="all">All batches</option>
+                ${batches.map((b) => `<option value="${esc(b)}" ${st.batch === b ? "selected" : ""}>Batch ${esc(b)} (${all.filter((s) => s.batch === b).length})</option>`).join("")}
+                ${anyNoBatch ? `<option value="none" ${st.batch === "none" ? "selected" : ""}>Unknown batch</option>` : ""}
+              </select></label>
+            <label class="field">Sort by
+              <select id="sort">
+                <option value="name" ${st.sort === "name" ? "selected" : ""}>Name (A–Z)</option>
+                <option value="updated" ${st.sort === "updated" ? "selected" : ""}>Recently updated</option>
+                <option value="matric" ${st.sort === "matric" ? "selected" : ""}>Matric number</option>
+              </select></label>
+            <label class="field">Search
+              <input type="search" id="q" placeholder="Name or matric number" value="${esc(st.q)}"></label>
+            <span class="spacer"></span>
+            <span class="count" aria-live="polite">${plural(list.length, "student")} shown</span>
+            <button class="btn btn-outline" type="button" id="csv">Download list (CSV)</button>
+          </div>
+        </div>
+        <div id="results">${results}</div>`;
+
+      out.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { st.sem = b.dataset.sem; saveState(); draw(); out.querySelector(`.tab[data-sem="${st.sem}"]`).focus(); }));
+      out.querySelector("#batch").addEventListener("change", (e) => { st.batch = e.target.value; saveState(); draw(); out.querySelector("#batch").focus(); });
+      out.querySelector("#sort").addEventListener("change", (e) => { st.sort = e.target.value; saveState(); draw(); out.querySelector("#sort").focus(); });
+      const qi = out.querySelector("#q");
+      qi.addEventListener("input", () => {
+        st.q = qi.value.trim(); saveState();
+        const pos = qi.selectionStart; draw();
+        const n = out.querySelector("#q"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {}
+      });
+      out.querySelector("#csv").addEventListener("click", () => {
+        const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+        const day = (t) => (t ? new Date(t).toISOString().slice(0, 10) : "");
+        const lines = [["Name", "Matric number", "Email", "Batch", "Semester", "Artworks", "Teaching items", "Reflections", "In directory", "Last updated", "Portfolio link"].map(cell).join(",")]
+          .concat(list.map((s) => [s.name, s.matric, s.email, s.batch, s.semester, s.works, s.teaching, s.reflections, s.listed ? "yes" : "no", day(s.updatedAt), `${location.origin}/p/${s.slug}/`].map(cell).join(",")));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
+        a.download = `ed242-students${st.batch !== "all" ? "-batch-" + st.batch : ""}${st.sem !== "all" ? "-sem-" + st.sem : ""}.csv`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
+
+    function signOut() {
+      const f = document.createElement("form"); f.method = "POST"; f.action = "/auth/logout"; document.body.appendChild(f); f.submit();
+    }
+
+    fetch("/api/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
+      if (!me.signedIn) return;
+      document.getElementById("who").textContent = `${me.email}${me.role === "lecturer" ? " · lecturer" : ""}`;
+      const so = document.getElementById("signout"); so.hidden = false; so.addEventListener("click", signOut);
+      if (me.admin) document.getElementById("admin-link").hidden = false;
+    }).catch(() => {});
+
+    fetch("/api/lecturer/students", { credentials: "same-origin" }).then(async (r) => {
+      const body = await r.json().catch(() => ({}));
+      if (r.status === 401) {
+        out.innerHTML = `<div class="msg"><h2>Lecturers, please sign in</h2><p>Use your UiTM staff email (<strong>name@uitm.edu.my</strong>).</p><a class="btn btn-primary" href="/auth/login?next=%2Flecturer">Sign in with Google</a></div>`;
+        return;
+      }
+      if (r.status === 403) {
+        out.innerHTML = `<div class="msg"><h2>This page is for lecturers</h2><p>You're signed in with a student account. Your own portfolio is one click away.</p><a class="btn btn-primary" href="/">Back to the home page</a></div>`;
+        return;
+      }
+      if (!r.ok) throw new Error();
+      all = (body.students || []).map((s) => Object.assign({ works: 0, teaching: 0, reflections: 0 }, s));
+      if (st.sem !== "all" && !/^([1-8]|none)$/.test(st.sem)) st.sem = "all";
+      draw();
+    }).catch(() => { out.innerHTML = `<div class="msg"><h2>Couldn't load the list</h2><p>Please refresh the page.</p></div>`; });
+  })();
+  </script>
+</body>
+</html>

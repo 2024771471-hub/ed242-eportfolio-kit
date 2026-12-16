@@ -86,17 +86,17 @@
     const s = D().settings;
     const r = K.theme.resolve(s);
     const params = new URLSearchParams(location.search);
-    const canEdit = s.showEditButton !== false || params.has("edit");
+    const canEdit = K.store.platform ? K.store.remote : s.showEditButton !== false || params.has("edit");
     const head = `
       <header class="page-head">
         <p class="eyebrow">Your portfolio, your look</p>
         <h1 id="page-title" tabindex="-1">Customise</h1>
-        <p class="lead">Choose a theme, colour, typeface and motion level. Changes apply instantly across your whole site. Click <strong>Export content.json</strong> in the editor bar to keep them.</p>
+        <p class="lead">Choose a theme, colour, typeface and motion level. Changes apply instantly across your whole site. ${K.store.remote ? "They save automatically." : "Click <strong>Export content.json</strong> in the editor bar to keep them."}</p>
       </header>`;
     if (!K.editing) {
       return `${head}<div class="notice info" style="margin:0"><h2>For the portfolio owner</h2>
-        <p>Customisation changes how this portfolio looks for everyone after you export and re-publish it. Turn on Edit mode to use it.</p>
-        ${canEdit ? `<button class="btn btn-primary" type="button" data-cust-edit>${icon("edit")}Turn on Edit mode</button>` : `<p class="muted">Editing is switched off for this site.</p>`}</div>`;
+        <p>${K.store.platform && !K.store.remote ? "This is where the portfolio's owner chooses its theme, colours and fonts." : K.store.remote ? "Choose how your portfolio looks to everyone. Turn on Edit mode to use it." : "Customisation changes how this portfolio looks for everyone after you export and re-publish it. Turn on Edit mode to use it."}</p>
+        ${canEdit ? `<button class="btn btn-primary" type="button" data-cust-edit>${icon("edit")}Turn on Edit mode</button>` : `<p class="muted">${K.store.platform ? "Only the student who owns this portfolio can change it." : "Editing is switched off for this site."}</p>`}</div>`;
     }
     const def = K.theme.DEFAULTS[r.theme];
     const swatch = (id, hex) => `<span class="sw" style="--sw:${esc(hex)}"></span>`;
@@ -183,7 +183,7 @@
     if (K.store.save()) {
       if (key === "theme") {
         const t = K.theme.THEMES.find((x) => x.id === value);
-        K.toast(`${t ? t.name : "Theme"} applied. Export content.json to keep it.`, "ok");
+        K.toast(`${t ? t.name : "Theme"} applied.${K.store.remote ? "" : " Export content.json to keep it."}`, "ok");
       }
     }
   }

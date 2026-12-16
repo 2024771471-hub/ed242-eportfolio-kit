@@ -142,7 +142,7 @@
         <button class="btn btn-sm btn-ghost" type="button" data-filter-reset>Clear filters</button></div>
       <p class="result-count" role="status">Showing ${list.length} of ${D().artworks.length} artworks</p>
     </div>
-    ${D().artworks.length === 0 ? empty("No artworks yet. Turn on Edit mode to add your first one.", "artwork", "Add artwork") : ""}
+    ${D().artworks.length === 0 ? empty(K.editor && K.editor.allowed ? "No artworks yet. Turn on Edit mode to add your first one." : "No artworks yet.", "artwork", "Add artwork") : ""}
     ${D().artworks.length && (f.dim === "all" || f.dim === "2D") ? carousel("track-2d", "2D Works", two) : ""}
     ${D().artworks.length && (f.dim === "all" || f.dim === "3D") ? carousel("track-3d", "3D Works", three) : ""}`;
   };

@@ -5,20 +5,31 @@
      /                    home page: sign in, class directory
      /p/<name>/           a student's portfolio (the kit), public
      /auth/login          "Sign in with Google" (UiTM accounts only)
-     /admin               list of all students (ADMIN_EMAILS only)
+     /lecturer            lecturers' student list, by batch and semester
+     /admin               list of all accounts (ADMIN_EMAILS only)
+   Who can sign in (decided from the email every time someone signs in):
+     STUDENT   matric number @student.uitm.edu.my, e.g. 2024123456@student.uitm.edu.my
+               → gets their own portfolio and can edit it
+     LECTURER  name @uitm.edu.my, e.g. aminah@uitm.edu.my
+               → view-only: no portfolio, no Edit button, can't save anything,
+                 plus the student list at /lecturer
+     Anyone else can't sign in.
    Data:   D1 database  (binding name: DB)
    Photos: R2 bucket    (binding name: MEDIA)
    Settings (Cloudflare Pages → Settings → Variables and secrets):
      GOOGLE_CLIENT_ID       from Google Cloud Console (OAuth client)
      GOOGLE_CLIENT_SECRET   from Google Cloud Console (store as a Secret)
-     ALLOWED_DOMAINS        e.g. student.uitm.edu.my,uitm.edu.my
      ADMIN_EMAILS           e.g. you@student.uitm.edu.my,lecturer@uitm.edu.my
+     STUDENT_DOMAINS        optional, default student.uitm.edu.my
+     LECTURER_DOMAINS       optional, default uitm.edu.my
      MEDIA_QUOTA_MB         optional, photo space per student (default 60)
    On GitHub Pages or a plain static host this file does nothing; the
    kit keeps working as a single static portfolio.
    ===================================================================== */
 
-const RESERVED = new Set(["demo", "admin", "api", "auth", "media", "p", "assets", "images", "files", "hub", "www", "login", "logout", "settings", "new"]);
+const RESERVED = new Set(["demo", "admin", "api", "auth", "media", "p", "assets", "images", "files", "hub", "www", "login", "logout", "settings", "new", "lecturer", "lecturers", "staff"]);
+const MATRIC_RE = /^\d{10}$/;        // UiTM matric numbers: 10 digits, starting with the intake year (2024123456)
+const STAFF_SLUG = /^staff-/;          // lecturers get an internal placeholder address that never shows a portfolio
 const ALLOWED_UPLOAD = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
 const MAX_CONTENT_BYTES = 700 * 1024;
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
@@ -60,11 +71,29 @@ function setCookie(name, value, maxAge, url) {
 function cfg(env) {
   const list = (v, d) => String(v || d || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   return {
-    domains: list(env.ALLOWED_DOMAINS, "student.uitm.edu.my,uitm.edu.my"),
+    studentDomains: list(env.STUDENT_DOMAINS, "student.uitm.edu.my"),
+    lecturerDomains: list(env.LECTURER_DOMAINS, "uitm.edu.my"),
     admins: list(env.ADMIN_EMAILS, ""),
     quota: Math.max(5, Number(env.MEDIA_QUOTA_MB) || 60) * 1024 * 1024,
   };
 }
+/** Student or lecturer, from the email alone. */
+function roleFor(email, env) {
+  const c = cfg(env);
+  const at = email.lastIndexOf("@");
+  const local = email.slice(0, at), domain = email.slice(at + 1);
+  if (c.studentDomains.includes(domain)) return MATRIC_RE.test(local) ? { role: "student", matric: local } : { error: "student" };
+  if (c.lecturerDomains.includes(domain)) return /^[a-z][a-z0-9._-]*$/.test(local) ? { role: "lecturer", matric: null } : { error: "lecturer" };
+  return { error: "domain" };
+}
+/** Intake year from the matric number (2024123456 → "2024"). */
+function batchOf(matric) {
+  const y = String(matric || "").slice(0, 4);
+  return /^20\d\d$/.test(y) ? y : null;
+}
+const isLecturer = (u) => !!u && u.role === "lecturer";
+const canViewStudents = (u, env) => !!u && (u.role === "lecturer" || cfg(env).admins.includes(u.email));
+
 /** Only redirect inside this site after sign-in. */
 function safeNext(n) {
   return typeof n === "string" && /^\/(?!\/)[A-Za-z0-9\-._~/?=&%#]*$/.test(n) ? n : "";
@@ -98,7 +127,15 @@ function ensureSchema(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS media (key TEXT PRIMARY KEY, user_id TEXT NOT NULL, bytes INTEGER NOT NULL, type TEXT, created_at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_media_user ON media(user_id)`),
       env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`),
-    ]).catch((e) => { schemaReady = null; throw e; });
+    ]).then(async () => {
+      // Added for lecturer accounts: older databases get the new columns once
+      const { results } = await env.DB.prepare("PRAGMA table_info(users)").all();
+      const have = new Set(results.map((r) => r.name));
+      const add = [];
+      if (!have.has("role")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'"));
+      if (!have.has("matric")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN matric TEXT"));
+      if (add.length) await env.DB.batch(add);
+    }).catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;
 }
@@ -162,7 +199,7 @@ async function authLogin(req, env, url) {
     code_challenge_method: "S256",
     prompt: "select_account",
   });
-  const domains = cfg(env).domains;
+  const domains = cfg(env).studentDomains.concat(cfg(env).lecturerDomains);
   if (domains.length === 1) p.set("hd", domains[0]);
   const authUrl = (isLocal(url) && env.DEV_GOOGLE_AUTH_URL) || "https://accounts.google.com/o/oauth2/v2/auth";
   const h = new Headers({ location: `${authUrl}?${p}` });
@@ -202,34 +239,65 @@ async function authCallback(req, env, url) {
   const issuerOk = ["https://accounts.google.com", "accounts.google.com"].includes(claims.iss) || (isLocal(url) && env.DEV_GOOGLE_TOKEN_URL);
   if (!issuerOk || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp * 1000 > now())) return fail("This sign-in wasn't valid. Please try again.");
   const email = String(claims.email || "").toLowerCase();
-  const domain = email.split("@")[1] || "";
-  if (!claims.email_verified || !c.domains.includes(domain) || (claims.hd && !c.domains.includes(String(claims.hd).toLowerCase()))) {
-    return fail(`Please sign in with your UiTM email (${c.domains.map((d) => "…@" + escHtml(d)).join(" or ")}).`);
+  const allDomains = c.studentDomains.concat(c.lecturerDomains);
+  const who = roleFor(email, env);
+  if (!claims.email_verified || who.error || (claims.hd && !allDomains.includes(String(claims.hd).toLowerCase()))) {
+    const sd = escHtml(c.studentDomains[0] || "student.uitm.edu.my"), ld = escHtml(c.lecturerDomains[0] || "uitm.edu.my");
+    if (who.error === "student") return fail(`Students sign in with their <strong>matric number</strong> email, for example <strong>2024123456@${sd}</strong>.`);
+    if (who.error === "lecturer") return fail(`Lecturers sign in with their staff email, for example <strong>name@${ld}</strong>.`);
+    return fail(`Please sign in with your UiTM email: <strong>matric number@${sd}</strong> for students, or <strong>name@${ld}</strong> for lecturers.`);
   }
 
   await ensureSchema(env);
   let user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
   let isNew = false;
   if (user && user.disabled) return fail("This account has been switched off. Please contact your lecturer.");
+  const name = niceName(claims.name || email.split("@")[0]);
+  const t = now();
   if (!user) {
     isNew = true;
-    const name = niceName(claims.name || email.split("@")[0]);
     const id = crypto.randomUUID();
-    const slug = await uniqueSlug(env, name, email);
-    const t = now();
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO users (id, email, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, email, name, slug, t, t),
-      env.DB.prepare("INSERT INTO portfolios (user_id, content, updated_at) VALUES (?, ?, ?)").bind(id, await starterContent(env, url.origin, name, email), t),
-    ]);
-    user = { id, email, name, slug };
+    if (who.role === "student") {
+      const slug = await uniqueSlug(env, name, email);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO users (id, email, name, slug, role, matric, created_at, updated_at) VALUES (?, ?, ?, ?, 'student', ?, ?, ?)").bind(id, email, name, slug, who.matric, t, t),
+        env.DB.prepare("INSERT INTO portfolios (user_id, content, updated_at) VALUES (?, ?, ?)").bind(id, await starterContent(env, url.origin, name, email), t),
+      ]);
+      user = { id, email, name, slug, role: "student" };
+    } else {
+      // Lecturers: an account to sign in with, but no portfolio of their own
+      const slug = `staff-${id.replace(/-/g, "").slice(0, 12)}`;
+      await env.DB.prepare("INSERT INTO users (id, email, name, slug, role, matric, created_at, updated_at) VALUES (?, ?, ?, ?, 'lecturer', NULL, ?, ?)").bind(id, email, name, slug, t, t).run();
+      user = { id, email, name, slug, role: "lecturer" };
+    }
+  } else if (user.role !== who.role || (user.matric || null) !== who.matric) {
+    // The email decides the role every time (e.g. an older account made before lecturer accounts existed)
+    const ups = [env.DB.prepare("UPDATE users SET role = ?, matric = ? WHERE id = ?").bind(who.role, who.matric, user.id)];
+    if (who.role === "student") {
+      const has = await env.DB.prepare("SELECT 1 FROM portfolios WHERE user_id = ?").bind(user.id).first();
+      if (!has) ups.push(env.DB.prepare("INSERT INTO portfolios (user_id, content, updated_at) VALUES (?, ?, ?)").bind(user.id, await starterContent(env, url.origin, user.name || name, email), t));
+      if (STAFF_SLUG.test(user.slug)) {
+        user.slug = await uniqueSlug(env, user.name || name, email);
+        ups.push(env.DB.prepare("UPDATE users SET slug = ? WHERE id = ?").bind(user.slug, user.id));
+      }
+    } else if (user.listed) {
+      ups.push(env.DB.prepare("UPDATE users SET listed = 0 WHERE id = ?").bind(user.id));
+    }
+    await env.DB.batch(ups);
+    user.role = who.role;
   }
   const sid = randomToken(32);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now()),
     env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(sid), user.id, now() + SESSION_DAYS * 86400e3),
   ]);
-  // New students land in their fresh portfolio (with a welcome), except lecturers heading for /admin
-  const dest = isNew && !/^\/admin\/?$/.test(ck.next || "") ? `/p/${user.slug}/?edit&welcome=1#/home` : (ck.next || `/p/${user.slug}/?edit#/home`);
+  // Lecturers go to their student list (or back to the page they came from);
+  // new students land in their fresh portfolio with a welcome.
+  const next = ck.next || "";
+  let dest;
+  if (user.role === "lecturer") dest = /^\/(p\/|lecturer\/?$|admin\/?$)/.test(next) ? next : "/lecturer";
+  else if (isNew && !/^\/admin\/?$/.test(next)) dest = `/p/${user.slug}/?edit&welcome=1#/home`;
+  else dest = next && !/^\/lecturer/.test(next) ? next : `/p/${user.slug}/?edit#/home`;
   const h = new Headers({ location: dest });
   h.append("set-cookie", setCookie("sid", sid, SESSION_DAYS * 86400, url));
   h.append("set-cookie", setCookie("oauth", "", 0, url));
@@ -248,13 +316,13 @@ async function authLogout(req, env, url) {
 async function portfolioPage(req, env, url, slug) {
   let owner = false, me = null;
   if (slug !== "demo") {
-    const exists = await env.DB.prepare("SELECT slug FROM users WHERE slug = ? AND disabled = 0").bind(slug).first();
+    const exists = await env.DB.prepare("SELECT slug FROM users WHERE slug = ? AND disabled = 0 AND role = 'student'").bind(slug).first();
     if (!exists) return page("Portfolio not found", `<h1>No portfolio here</h1><p>There's no ED242 e-Portfolio at <strong>/p/${escHtml(slug)}/</strong>. The address may have changed.</p><a class="btn" href="/">Browse the class directory</a>`, 404);
   }
   const user = await currentUser(req, env);
   if (user) {
-    me = { name: user.name, email: user.email, slug: user.slug, admin: cfg(env).admins.includes(user.email), listed: !!user.listed };
-    owner = user.slug === slug;
+    me = { name: user.name, email: user.email, slug: user.slug, role: user.role || "student", admin: cfg(env).admins.includes(user.email), listed: !!user.listed };
+    owner = !isLecturer(user) && user.slug === slug;
   }
   const boot = JSON.stringify({ slug, owner, me, demo: slug === "demo", loginUrl: `/auth/login?next=${encodeURIComponent(`/p/${slug}/`)}` }).replace(/</g, "\\u003c");
   const base = await assetFetch(env, url.origin, "/");
@@ -269,7 +337,7 @@ async function portfolioPage(req, env, url, slug) {
 
 async function portfolioContent(req, env, url, slug) {
   if (slug === "demo") return assetFetch(env, url.origin, "/content.json");
-  const row = await env.DB.prepare("SELECT p.content FROM portfolios p JOIN users u ON u.id = p.user_id WHERE u.slug = ? AND u.disabled = 0").bind(slug).first();
+  const row = await env.DB.prepare("SELECT p.content FROM portfolios p JOIN users u ON u.id = p.user_id WHERE u.slug = ? AND u.disabled = 0 AND u.role = 'student'").bind(slug).first();
   if (!row) return json({ error: "not found" }, 404);
   return new Response(row.content, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
@@ -298,7 +366,7 @@ async function apiAccount(req, env, user) {
   if (typeof body.slug === "string" && body.slug !== user.slug) {
     slug = body.slug.trim().toLowerCase();
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug) || slug.includes("--")) return json({ error: "bad_slug", message: "Use 3–40 lowercase letters, numbers and single hyphens." }, 400);
-    if (RESERVED.has(slug)) return json({ error: "taken", message: "That address is reserved. Try another." }, 409);
+    if (RESERVED.has(slug) || STAFF_SLUG.test(slug)) return json({ error: "taken", message: "That address is reserved. Try another." }, 409);
     const hit = await env.DB.prepare("SELECT 1 FROM users WHERE slug = ?").bind(slug).first();
     if (hit) return json({ error: "taken", message: "Someone already has that address. Try another." }, 409);
     updates.push(env.DB.prepare("UPDATE users SET slug = ? WHERE id = ?").bind(slug, user.id));
@@ -352,13 +420,16 @@ function summary(contentText) {
       cover: feat ? feat.image : "",
       semester: (d.profile && d.profile.currentSemester) || null,
       works: arts.length,
+      reflections: Array.isArray(d.reflections) ? d.reflections.length : 0,
+      teaching: d.teaching && typeof d.teaching === "object"
+        ? ["lessonPlans", "teachingAids", "videos", "evidence"].reduce((n, k) => n + (Array.isArray(d.teaching[k]) ? d.teaching[k].length : 0), 0) : 0,
     };
   } catch (_) { return {}; }
 }
 
 async function apiDirectory(env) {
   const { results } = await env.DB.prepare(
-    "SELECT u.name, u.slug, u.updated_at, p.content FROM users u JOIN portfolios p ON p.user_id = u.id WHERE u.listed = 1 AND u.disabled = 0 ORDER BY u.updated_at DESC LIMIT 1000"
+    "SELECT u.name, u.slug, u.updated_at, p.content FROM users u JOIN portfolios p ON p.user_id = u.id WHERE u.listed = 1 AND u.disabled = 0 AND u.role = 'student' ORDER BY u.updated_at DESC LIMIT 1000"
   ).all();
   const list = results.map((r) => Object.assign({ name: r.name, slug: r.slug, updatedAt: r.updated_at }, summary(r.content)));
   return json({ portfolios: list });
@@ -366,7 +437,7 @@ async function apiDirectory(env) {
 
 async function apiAdminUsers(env) {
   const { results } = await env.DB.prepare(
-    `SELECT u.name, u.email, u.slug, u.listed, u.disabled, u.created_at, u.updated_at,
+    `SELECT u.name, u.email, u.slug, u.role, u.matric, u.listed, u.disabled, u.created_at, u.updated_at,
             (SELECT COALESCE(SUM(bytes),0) FROM media m WHERE m.user_id = u.id) AS media_bytes,
             p.content
        FROM users u LEFT JOIN portfolios p ON p.user_id = u.id ORDER BY u.created_at DESC`
@@ -374,7 +445,29 @@ async function apiAdminUsers(env) {
   return json({
     users: results.map((r) => {
       const s = summary(r.content || "{}");
-      return { name: r.name, email: r.email, slug: r.slug, listed: !!r.listed, disabled: !!r.disabled, createdAt: r.created_at, updatedAt: r.updated_at, mediaBytes: r.media_bytes, works: s.works || 0 };
+      return { name: r.name, email: r.email, slug: r.slug, role: r.role || "student", batch: batchOf(r.matric), semester: s.semester || null, listed: !!r.listed, disabled: !!r.disabled, createdAt: r.created_at, updatedAt: r.updated_at, mediaBytes: r.media_bytes, works: s.works || 0 };
+    }),
+  });
+}
+
+/** Every student who has signed in, for lecturers (and admins). Unlisted portfolios too:
+ *  they are public by link anyway; the directory flag only controls the home page. */
+async function apiLecturerStudents(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT u.name, u.email, u.slug, u.matric, u.listed, u.created_at, u.updated_at, p.content
+       FROM users u JOIN portfolios p ON p.user_id = u.id
+      WHERE u.role = 'student' AND u.disabled = 0 ORDER BY u.name COLLATE NOCASE`
+  ).all();
+  return json({
+    students: results.map((r) => {
+      const s = summary(r.content || "{}");
+      const sem = Math.round(Number(s.semester));
+      return {
+        name: r.name, email: r.email, slug: r.slug, matric: r.matric || "", batch: batchOf(r.matric),
+        semester: sem >= 1 && sem <= 8 ? sem : null, tagline: s.tagline || "", photo: s.photo || "", cover: s.cover || "",
+        works: s.works || 0, reflections: s.reflections || 0, teaching: s.teaching || 0,
+        listed: !!r.listed, createdAt: r.created_at, updatedAt: r.updated_at,
+      };
     }),
   });
 }
@@ -387,7 +480,7 @@ export default {
     const method = req.method;
     try {
       // Static files that are not part of the platform
-      if (!/^\/($|p\/|auth\/|api\/|media\/|admin\/?$)/.test(path)) return env.ASSETS.fetch(req);
+      if (!/^\/($|p\/|auth\/|api\/|media\/|admin\/?$|lecturer\/?$)/.test(path)) return env.ASSETS.fetch(req);
 
       if (path.startsWith("/media/")) return serveMedia(env, decodeURIComponent(path.slice(7)));
 
@@ -395,6 +488,7 @@ export default {
 
       if (path === "/") return assetFetch(env, url.origin, "/hub.html");
       if (path === "/admin" || path === "/admin/") return assetFetch(env, url.origin, "/admin.html");
+      if (path === "/lecturer" || path === "/lecturer/") return assetFetch(env, url.origin, "/lecturer.html");
 
       if (path === "/auth/login" && method === "GET") return authLogin(req, env, url);
       if (path === "/auth/callback" && method === "GET") return authCallback(req, env, url);
@@ -418,10 +512,17 @@ export default {
         const user = await currentUser(req, env);
         if (path === "/api/me") {
           if (!user) return json({ signedIn: false });
-          return json({ signedIn: true, name: user.name, email: user.email, slug: user.slug, listed: !!user.listed, admin: cfg(env).admins.includes(user.email) });
+          const role = user.role || "student";
+          return json({ signedIn: true, name: user.name, email: user.email, role, slug: role === "student" ? user.slug : null, batch: batchOf(user.matric), listed: !!user.listed, admin: cfg(env).admins.includes(user.email) });
         }
         if (method !== "GET" && (!sameOrigin(req) || req.headers.get("x-ed242") !== "1")) return json({ error: "forbidden" }, 403);
         if (!user) return json({ error: "signed_out", message: "Please sign in again." }, 401);
+        if (path === "/api/lecturer/students" && method === "GET") {
+          if (!canViewStudents(user, env)) return json({ error: "forbidden", message: "This list is for lecturers." }, 403);
+          return apiLecturerStudents(env);
+        }
+        // Everything below changes data: students only. Lecturer accounts are view-only.
+        if (method !== "GET" && isLecturer(user)) return json({ error: "read_only", message: "Lecturer accounts are view-only." }, 403);
         if (path === "/api/portfolio" && method === "PUT") return apiSave(req, env, user);
         if (path === "/api/account" && method === "PATCH") return apiAccount(req, env, user);
         if (path === "/api/upload" && method === "POST") return apiUpload(req, env, user);

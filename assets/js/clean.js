@@ -100,7 +100,7 @@
           </li>`).join("")}
         </ul>
         <div class="cl-shelf-nav cl-wrap"><button type="button" data-cl-scroll="cl-shelf-works" data-dir="-1" aria-label="Scroll artworks left">${icon("left")}</button><button type="button" data-cl-scroll="cl-shelf-works" data-dir="1" aria-label="Scroll artworks right">${icon("right")}</button></div>`
-        : `<div class="cl-wrap"><div class="empty">No artworks yet. Turn on Edit and add your first one in Studio Artwork.</div></div>`}
+        : `<div class="cl-wrap"><div class="empty">${K.editor && K.editor.allowed ? "No artworks yet. Turn on Edit and add your first one in Studio Artwork." : "No artworks yet."}</div></div>`}
       </section>
 
       <section class="cl-band" aria-labelledby="cl-teach-h">

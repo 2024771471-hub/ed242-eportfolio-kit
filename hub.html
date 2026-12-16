@@ -73,6 +73,7 @@
     <div class="wrap">
       <a class="brand" href="/">ED242 <span>e-Portfolios</span></a>
       <a class="btn btn-sm btn-plain signed" id="admin-link" href="/admin" hidden>Admin</a>
+      <a class="btn btn-sm btn-plain signed" id="list-link" href="/lecturer" hidden>Student list</a>
       <a class="btn btn-sm btn-primary signed" id="my-link" href="#">My portfolio</a>
       <a class="btn btn-sm btn-primary unsigned" href="/auth/login">Sign in</a>
     </div>
@@ -86,7 +87,7 @@
         <a class="btn btn-primary unsigned" href="/auth/login">Sign in with your UiTM Google account</a>
         <a class="btn btn-primary signed" id="my-link-2" href="#">Open my portfolio</a>
         <a class="btn btn-outline" href="/p/demo/">See a demo portfolio</a>
-        <small class="unsigned">Use your <strong>@student.uitm.edu.my</strong> account. Other emails can't sign in.</small>
+        <small class="unsigned"><strong>Students:</strong> sign in with your matric-number email (<strong>2024123456@student.uitm.edu.my</strong>).<br><strong>Lecturers:</strong> sign in with your staff email (<strong>name@uitm.edu.my</strong>) to view students' portfolios by batch and semester.</small>
         <small class="signed" id="signed-as"></small>
       </div>
       <ol class="steps">
@@ -138,10 +139,15 @@
     fetch("/api/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
       if (!me.signedIn) return;
       document.body.classList.add("is-signed");
-      const href = `/p/${encodeURIComponent(me.slug)}/?edit#/home`;
+      const lecturer = me.role === "lecturer";
+      const href = lecturer ? "/lecturer" : `/p/${encodeURIComponent(me.slug)}/?edit#/home`;
       document.getElementById("my-link").href = href;
       document.getElementById("my-link-2").href = href;
-      document.getElementById("signed-as").innerHTML = `Signed in as ${esc(me.email)}. <a href="#" id="signout">Sign out</a>`;
+      if (lecturer) {
+        document.getElementById("my-link").textContent = "Student list";
+        document.getElementById("my-link-2").textContent = "Open the student list";
+      } else if (me.admin) document.getElementById("list-link").hidden = false;
+      document.getElementById("signed-as").innerHTML = `Signed in as ${esc(me.email)}${lecturer ? " (lecturer, view-only)" : ""}. <a href="#" id="signout">Sign out</a>`;
       document.getElementById("signout").addEventListener("click", (e) => {
         e.preventDefault();
         const f = document.createElement("form"); f.method = "POST"; f.action = "/auth/logout"; document.body.appendChild(f); f.submit();

@@ -260,11 +260,19 @@ Instead of every student publishing their own copy, you can run **one site** on 
 
 - Students open one link (e.g. `https://ed242-portfolios.pages.dev`), click **Sign in with your UiTM Google account**, and their portfolio is created at `/p/their-name/`, already in Edit mode.
 - Every change saves automatically to Cloudflare. Photos are uploaded to Cloudflare R2 (10 GB free; ~60 MB per student by default).
-- Only `@student.uitm.edu.my` and `@uitm.edu.my` accounts can sign in. Students can only edit their own portfolio; everyone can view it.
-- The home page has a **class directory** (students choose whether to be listed) and lecturers get an **admin page** (`/admin`) listing every student, with a CSV download.
+- Who can sign in is decided from the email, every time someone signs in:
+
+  | Email | Role | What they can do |
+  |---|---|---|
+  | matric number `@student.uitm.edu.my` (e.g. `2024123456@student.uitm.edu.my`) | **Student** | Gets their own portfolio, edits it, chooses whether it's listed in the class directory |
+  | name `@uitm.edu.my` (e.g. `aminah@uitm.edu.my`) | **Lecturer** | View-only: no portfolio of their own, no Edit button, can't save or upload anything. Gets the **student list** at `/lecturer` |
+  | anything else (including `@student.uitm.edu.my` emails that aren't a matric number) | — | Can't sign in |
+
+- Everyone can view any portfolio by its link. Only its student can change it.
+- The home page has a **class directory** (students choose whether to be listed). Lecturers get a **student list** (`/lecturer`) of every student who has signed in, sorted into Semester 1–8 and filterable by batch, with search and a CSV download. Admins also get `/admin`, a list of every account.
 - The same files still work on GitHub Pages as a single static portfolio; the platform parts simply switch off.
 
-**Files that make up the platform:** `_worker.js` (server), `hub.html` (home page), `admin.html`, `starter.json` (what a new portfolio starts with) and `assets/js/platform.js`.
+**Files that make up the platform:** `_worker.js` (server), `hub.html` (home page), `lecturer.html` (lecturers' student list), `admin.html`, `starter.json` (what a new portfolio starts with) and `assets/js/platform.js`.
 
 ### One-time setup (about 30 minutes)
 
@@ -282,8 +290,9 @@ Instead of every student publishing their own copy, you can run **one site** on 
 |---|---|---|
 | `GOOGLE_CLIENT_ID` | Text | from step D |
 | `GOOGLE_CLIENT_SECRET` | **Secret** | from step D |
-| `ALLOWED_DOMAINS` | Text | `student.uitm.edu.my,uitm.edu.my` |
 | `ADMIN_EMAILS` | Text | your email(s), comma-separated |
+| `STUDENT_DOMAINS` | Text | optional, default `student.uitm.edu.my` |
+| `LECTURER_DOMAINS` | Text | optional, default `uitm.edu.my` |
 | `MEDIA_QUOTA_MB` | Text | optional, photo space per student (default `60`) |
 
 3. **Deployments → ⋯ → Retry deployment** so the new settings take effect.
@@ -294,17 +303,20 @@ Instead of every student publishing their own copy, you can run **one site** on 
 3. **Audience → Publish app** (otherwise only 100 test users can sign in). The `openid`, `email` and `profile` scopes need no review.
 4. **Clients → Create client → Web application**. Authorised redirect URI: `https://YOUR-PROJECT.pages.dev/auth/callback`. Copy the **Client ID** and **Client secret** into step C2.
 
-**E. Test.** Open your site, sign in with a UiTM account, add an artwork with a photo, tick *List my portfolio in the class directory* in Customise, and check `/admin` with an admin email.
+**E. Test.** Open your site, sign in with a student (matric-number) account, add an artwork with a photo, tick *List my portfolio in the class directory* in Customise, and check `/admin` with an admin email. Then sign in with a lecturer account: you should land on `/lecturer` and see portfolios without an Edit button.
 
 ### Day to day
 - **Share one link** with students: the site's home page. There's nothing else to send.
 - **Students' backups:** in Edit mode, *Download backup* saves their `content.json`. It can be imported into the platform or into a personal GitHub copy of the kit.
-- **Lecturers:** `/admin` shows who has signed up, how many artworks each has, photo space used and when they last edited.
+- **Lecturers:** sign in with their `@uitm.edu.my` email and land on `/lecturer`: every student, grouped by semester (the one each student sets in their profile) and filterable by batch (the intake year in the matric number, e.g. 2024123456 → Batch 2024). Opening a portfolio shows it exactly as a visitor sees it.
+- **Admins:** `/admin` shows every account (students and lecturers), artworks, photo space used and when each student last edited.
 - **Updating the kit:** push changes to the GitHub repository; Cloudflare redeploys automatically. Student content lives in D1/R2 and isn't touched.
 - **Limits (free tier):** D1 5 GB, 5 million reads/day; R2 10 GB, 1 million uploads/month; Pages 100,000 requests/day. Plenty for a few hundred students.
 
 ### Security notes
 - Sign-in uses Google OAuth with PKCE and a state check; sessions are random tokens (only a hash is stored), in `HttpOnly`, `Secure`, `SameSite=Lax` cookies that last 30 days.
-- The email must be verified by Google and belong to `ALLOWED_DOMAINS`.
+- The email must be verified by Google. Students need a matric number at `STUDENT_DOMAINS`; lecturers need a name at `LECTURER_DOMAINS`.
+- Lecturer accounts are view-only on the server too: any save, upload or account change from a lecturer is refused (403), not just hidden in the page.
+- Accounts made before lecturer roles existed are sorted out automatically the next time they sign in (a `@uitm.edu.my` account becomes a lecturer and its old portfolio is hidden).
 - Saves and uploads require a same-origin request with a custom header. Uploads accept JPG/PNG/WEBP/GIF only (no SVG), up to 6 MB, within each student's quota; photos are served with `nosniff` and a sandboxing CSP.
 - Portfolio pages are marked `noindex`, so search engines don't list students by default.

@@ -192,7 +192,7 @@
     const dlg = K.openModal({
       title,
       body: `<form id="edit-form" novalidate class="grid" style="gap:16px">${schema.fields.map((f) => fieldHtml(f, value[f.k])).join("")}
-        <p class="muted" style="font-size:.82rem;margin:0">Saved in this browser. Click <strong>Export content.json</strong> in the editor bar to keep it permanently.</p></form>`,
+        <p class="muted" style="font-size:.82rem;margin:0">${K.store.remote ? "Saves to your online portfolio as soon as you click Save." : "Saved in this browser. Click <strong>Export content.json</strong> in the editor bar to keep it permanently."}</p></form>`,
       foot: `${!schema.single && !isNew ? `<button class="btn btn-danger" type="button" data-delete>${icon("trash")}Delete</button>` : ""}
         <div class="right"><button class="btn" type="button" data-close-btn>Cancel</button><button class="btn btn-primary" type="submit" form="edit-form">Save</button></div>`,
     });
@@ -219,7 +219,7 @@
       else if (kind === "settings") { D().settings = item; ok = K.store.save(); }
       else if (kind === "cv") { D().cv = item; ok = K.store.save(); }
       else ok = K.store.upsert(schema.path, item);
-      if (ok) { K.closeModal(); K.toast(isNew ? "Added. Remember to export when you're done." : "Saved.", "ok"); }
+      if (ok) { K.closeModal(); K.toast(isNew ? (K.store.remote ? "Added to your portfolio." : "Added. Remember to export when you're done.") : "Saved.", "ok"); }
     });
 
     dlg.querySelector("[data-delete]")?.addEventListener("click", async () => {
@@ -269,6 +269,7 @@
   /* ---------- Edit mode & editor bar ---------- */
   K.editing = false;
   E.setEditing = (on) => {
+    if (on && !E.allowed) return;            // visitors and lecturers can't switch Edit mode on
     K.editing = on;
     document.body.classList.toggle("editing", on);
     const t = document.getElementById("edit-toggle");
@@ -341,6 +342,7 @@
     // On the platform only the signed-in owner can edit; elsewhere the content.json setting decides
     const allowed = !D() ? false : K.store.platform ? K.store.remote : settings.showEditButton !== false || params.has("edit");
     if (K.store.remote) K.store.onSync(() => E.renderBar());
+    E.allowed = allowed;
     toggle.hidden = !allowed;
     toggle.addEventListener("click", () => E.setEditing(!K.editing));
     let resume = false;

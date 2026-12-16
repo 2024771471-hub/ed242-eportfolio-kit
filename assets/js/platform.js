@@ -40,9 +40,12 @@
   /* ---------- Header: sign in / my portfolio ---------- */
   const inner = document.querySelector(".header-inner");
   const editBtn = document.getElementById("edit-toggle");
+  const lecturer = !!(P.me && P.me.role === "lecturer");
+  K.platformLecturer = lecturer;
   if (inner && editBtn) {
     let html = "";
     if (!P.me) html = `<a class="btn btn-sm platform-auth" href="${esc(P.loginUrl)}">${P.demo ? "Get my portfolio" : "Sign in"}</a>`;
+    else if (lecturer) html = `<a class="btn btn-sm platform-auth" href="/lecturer">Student list</a>`;
     else if (!P.owner) html = `<a class="btn btn-sm platform-auth" href="/p/${esc(P.me.slug)}/?edit#/home">My portfolio</a>`;
     if (html) editBtn.insertAdjacentHTML("beforebegin", html);
   }
@@ -52,6 +55,12 @@
   /* ---------- After the first render ---------- */
   K.platformAfterStart = () => {
     const params = new URLSearchParams(location.search);
+    // Lecturers see the portfolio exactly as visitors do; say so once per visit
+    if (lecturer && !P.demo) {
+      let seen = false;
+      try { seen = sessionStorage.getItem("ed242-lecturer-note") === "1"; sessionStorage.setItem("ed242-lecturer-note", "1"); } catch (_) {}
+      if (!seen) K.toast("Lecturer view: read-only. Use Student list (top right) to open another student.");
+    }
     if (P.owner && params.has("welcome")) {
       params.delete("welcome");
       const qs = params.toString().replace(/=(?=&|$)/g, "");

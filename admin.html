@@ -43,8 +43,8 @@
 <body>
   <header><div class="wrap"><a class="home" href="/">ED242 e-Portfolios</a><a href="/">Home</a></div></header>
   <main class="wrap" id="main">
-    <h1>Students</h1>
-    <p class="lead">Everyone who has signed in. Only emails in <code>ADMIN_EMAILS</code> can see this page.</p>
+    <h1>Accounts</h1>
+    <p class="lead">Everyone who has signed in, students and lecturers. Only emails in <code>ADMIN_EMAILS</code> can see this page. Lecturers browse students at <a href="/lecturer">/lecturer</a>.</p>
     <div id="out"><p class="msg">Loading…</p></div>
   </main>
   <script>
@@ -57,12 +57,19 @@
     let users = [], sortKey = "updatedAt", dir = -1, q = "";
 
     function rows() {
-      let list = users.filter((u) => !q || `${u.name} ${u.email} ${u.slug}`.toLowerCase().includes(q));
+      let list = users.filter((u) => !q || `${u.name} ${u.email} ${u.slug} ${u.role}`.toLowerCase().includes(q));
       list = list.slice().sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * dir);
       const old = Date.now() - 30 * 86400e3;
-      return list.map((u) => `<tr>
+      return list.map((u) => u.role === "lecturer" ? `<tr>
+        <td>${esc(u.name)}<small>Lecturer · view-only</small></td>
+        <td>${esc(u.email)}</td>
+        <td><span class="tag">Lecturer</span></td>
+        <td>—</td><td>—</td>
+        <td>${u.disabled ? '<span class="tag no">Disabled</span>' : "—"}</td>
+        <td>${day(u.createdAt)}</td><td>${day(u.updatedAt)}</td></tr>` : `<tr>
         <td><a href="/p/${esc(u.slug)}/">${esc(u.name)}</a><small>/p/${esc(u.slug)}/</small></td>
         <td>${esc(u.email)}</td>
+        <td>Student<small>${u.batch ? "Batch " + esc(u.batch) : ""}${u.semester ? " · Sem " + esc(u.semester) : ""}</small></td>
         <td>${esc(u.works)}</td>
         <td>${mb(u.mediaBytes || 0)}</td>
         <td><span class="tag ${u.listed ? "" : "no"}">${u.listed ? "Listed" : "Not listed"}</span>${u.disabled ? ' <span class="tag no">Disabled</span>' : ""}</td>
@@ -70,13 +77,15 @@
         <td class="${u.updatedAt < old ? "stale" : ""}">${day(u.updatedAt)}</td></tr>`).join("");
     }
     function draw() {
-      const total = users.length, listed = users.filter((u) => u.listed).length;
-      const active = users.filter((u) => u.updatedAt > Date.now() - 14 * 86400e3).length;
+      const studs = users.filter((u) => u.role !== "lecturer");
+      const total = studs.length, listed = studs.filter((u) => u.listed).length, lects = users.length - studs.length;
+      const active = studs.filter((u) => u.updatedAt > Date.now() - 14 * 86400e3).length;
       const bytes = users.reduce((s, u) => s + (u.mediaBytes || 0), 0);
       const th = (k, label) => `<th scope="col" aria-sort="${sortKey === k ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-k="${k}">${label}${sortKey === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
       out.innerHTML = `
         <div class="stats">
           <div class="stat"><b>${total}</b><span>students signed up</span></div>
+          <div class="stat"><b>${lects}</b><span>lecturers signed in</span></div>
           <div class="stat"><b>${active}</b><span>edited in the last 14 days</span></div>
           <div class="stat"><b>${listed}</b><span>listed in the directory</span></div>
           <div class="stat"><b>${(bytes / 1073741824).toFixed(2)} GB</b><span>photos stored (free up to 10 GB)</span></div>
@@ -86,17 +95,19 @@
           <button class="btn" type="button" id="csv">Download list (CSV)</button>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr>${th("name", "Name")}${th("email", "Email")}${th("works", "Artworks")}${th("mediaBytes", "Photos")}${th("listed", "Directory")}${th("createdAt", "Joined")}${th("updatedAt", "Last edit")}</tr></thead>
-          <tbody>${rows() || '<tr><td colspan="7">No students yet.</td></tr>'}</tbody></table></div>`;
+          <thead><tr>${th("name", "Name")}${th("email", "Email")}${th("role", "Role")}${th("works", "Artworks")}${th("mediaBytes", "Photos")}${th("listed", "Directory")}${th("createdAt", "Joined")}${th("updatedAt", "Last edit")}</tr></thead>
+          <tbody>${rows() || '<tr><td colspan="8">No one has signed in yet.</td></tr>'}</tbody></table></div>`;
       const qi = document.getElementById("q");
-      qi.addEventListener("input", () => { q = qi.value.trim().toLowerCase(); out.querySelector("tbody").innerHTML = rows() || '<tr><td colspan="7">No matches.</td></tr>'; });
+      qi.addEventListener("input", () => { q = qi.value.trim().toLowerCase(); out.querySelector("tbody").innerHTML = rows() || '<tr><td colspan="8">No matches.</td></tr>'; });
       out.querySelectorAll("th button").forEach((b) => b.addEventListener("click", () => {
         dir = sortKey === b.dataset.k ? -dir : 1; sortKey = b.dataset.k; draw(); out.querySelector(`th button[data-k="${sortKey}"]`).focus();
       }));
       document.getElementById("csv").addEventListener("click", () => {
         const cell = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-        const lines = [["Name", "Email", "Portfolio link", "Artworks", "Photos MB", "Listed", "Joined", "Last edit"].map(cell).join(",")]
-          .concat(users.map((u) => [u.name, u.email, `${location.origin}/p/${u.slug}/`, u.works, ((u.mediaBytes || 0) / 1048576).toFixed(1), u.listed ? "yes" : "no", day(u.createdAt), day(u.updatedAt)].map(cell).join(",")));
+        const lines = [["Name", "Email", "Role", "Batch", "Semester", "Portfolio link", "Artworks", "Photos MB", "Listed", "Joined", "Last edit"].map(cell).join(",")]
+          .concat(users.map((u) => u.role === "lecturer"
+            ? [u.name, u.email, "lecturer", "", "", "", "", "", "", day(u.createdAt), ""].map(cell).join(",")
+            : [u.name, u.email, "student", u.batch, u.semester, `${location.origin}/p/${u.slug}/`, u.works, ((u.mediaBytes || 0) / 1048576).toFixed(1), u.listed ? "yes" : "no", day(u.createdAt), day(u.updatedAt)].map(cell).join(",")));
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
         a.download = "ed242-portfolios.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
