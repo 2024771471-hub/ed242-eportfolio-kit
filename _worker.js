@@ -142,6 +142,7 @@ function ensureSchema(env) {
       const add = [];
       if (!have.has("role")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'"));
       if (!have.has("matric")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN matric TEXT"));
+      if (!have.has("google_picture")) add.push(env.DB.prepare("ALTER TABLE users ADD COLUMN google_picture TEXT"));
       const ses = await env.DB.prepare("PRAGMA table_info(sessions)").all();
       if (!ses.results.some((r) => r.name === "act_as")) add.push(env.DB.prepare("ALTER TABLE sessions ADD COLUMN act_as TEXT"));
       if (add.length) await env.DB.batch(add);
@@ -211,6 +212,14 @@ async function uniqueSlug(env, name, email) {
   }
   return `${base}-${randomToken(4).toLowerCase().replace(/[^a-z0-9]/g, "")}`;
 }
+/** The Google account photo from the sign-in, sized for tiles. Only Google's own image host is accepted. */
+function googlePicture(pic, url, env) {
+  pic = String(pic || "");
+  if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[^\s"'<>\\]+$/i.test(pic)) return pic.replace(/=s\d+(-[a-z0-9-]+)?$/i, "=s256-c");
+  if (isLocal(url) && env.DEV_GOOGLE_TOKEN_URL && /^http:\/\/127\.0\.0\.1:\d+\/[\w./-]+$/.test(pic)) return pic; // local testing only
+  return null;
+}
+
 async function starterContent(env, origin, name, email) {
   let data = {};
   try { data = await (await assetFetch(env, origin, "/starter.json")).json(); } catch (_) {}
@@ -327,6 +336,8 @@ async function authCallback(req, env, url) {
   }
   const sid = randomToken(32);
   await env.DB.batch([
+    // Keep the Google account photo current: lecturers' student tiles use it when there's no profile photo
+    env.DB.prepare("UPDATE users SET google_picture = ? WHERE id = ?").bind(googlePicture(claims.picture, url, env), user.id),
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now()),
     env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(sid), user.id, now() + SESSION_DAYS * 86400e3),
   ]);
@@ -524,7 +535,7 @@ async function apiAdminUsers(env) {
  *  they are public by link anyway; the directory flag only controls the home page. */
 async function apiLecturerStudents(env) {
   const { results } = await env.DB.prepare(
-    `SELECT u.name, u.email, u.slug, u.matric, u.listed, u.created_at, u.updated_at, p.content
+    `SELECT u.name, u.email, u.slug, u.matric, u.listed, u.created_at, u.updated_at, u.google_picture, p.content
        FROM users u JOIN portfolios p ON p.user_id = u.id
       WHERE u.role = 'student' AND u.disabled = 0 ORDER BY u.name COLLATE NOCASE`
   ).all();
@@ -534,7 +545,7 @@ async function apiLecturerStudents(env) {
       const sem = Math.round(Number(s.semester));
       return {
         name: r.name, email: r.email, slug: r.slug, matric: r.matric || "", batch: batchOf(r.matric),
-        semester: sem >= 1 && sem <= 8 ? sem : null, tagline: s.tagline || "", photo: s.photo || "", cover: s.cover || "",
+        semester: sem >= 1 && sem <= 8 ? sem : null, tagline: s.tagline || "", photo: s.photo || "", googlePhoto: r.google_picture || "", cover: s.cover || "",
         works: s.works || 0, reflections: s.reflections || 0, teaching: s.teaching || 0,
         listed: !!r.listed, createdAt: r.created_at, updatedAt: r.updated_at,
       };

@@ -205,12 +205,13 @@
       let dragX = null, dragLeft = 0, dragged = false;
       track.addEventListener("pointerdown", (e) => {
         if (e.pointerType !== "mouse" || done) return;
-        dragX = e.clientX; dragLeft = track.scrollLeft; dragged = false; track.setPointerCapture(e.pointerId);
+        dragX = e.clientX; dragLeft = track.scrollLeft; dragged = false;
       });
       track.addEventListener("pointermove", (e) => {
         if (dragX === null) return;
         const dx = e.clientX - dragX;
-        if (!dragged && Math.abs(dx) > 4) { dragged = true; touch(); track.classList.add("drag"); }
+        // capture the mouse only once it's really a drag, so a plain click still lands on the number
+        if (!dragged && Math.abs(dx) > 4) { dragged = true; touch(); track.classList.add("drag"); try { track.setPointerCapture(e.pointerId); } catch (_) {} }
         if (dragged) track.scrollLeft = dragLeft - dx;
       });
       const endDrag = () => {
